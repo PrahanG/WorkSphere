@@ -99,6 +99,7 @@ export interface RoomBooking {
 export interface Visitor {
   id: string;
   tenant_id?: string; // ⚠️ Added to enforce multi-tenancy
+  branch_id?: string; // ⚠️ Added to enforce branch-based filtering
   name: string;
   email: string;
   phone?: string;     // ⚠️ Added to align with PostgreSQL schema
@@ -150,7 +151,7 @@ export interface Notification {
   created_at: string;
 }
 
-export type UserRole = 'super_admin' | 'branch_manager' | 'finance_manager';
+export type UserRole = 'super_admin' | 'branch_manager' | 'finance_manager' | 'customer';
 
 // ==========================================
 // ❌ MISSING TYPES ALIGNED WITH DB SCHEMA

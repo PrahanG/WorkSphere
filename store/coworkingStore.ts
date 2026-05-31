@@ -79,6 +79,18 @@ interface CoworkingState {
   switchTenant: (tenantId: string) => void;
   switchRole: (role: UserRole) => void;
   addActivityLog: (text: string, type: ActivityLog['type'], badge: string) => void;
+
+  // Layout Editor Actions
+  addSeatState: (seat: Seat) => Promise<boolean>;
+  removeSeatState: (seatId: string) => Promise<boolean>;
+  modifySeatState: (seatId: string, updates: Partial<Seat>) => Promise<boolean>;
+  addRoomState: (room: MeetingRoom) => Promise<boolean>;
+  removeRoomState: (roomId: string) => Promise<boolean>;
+  modifyRoomState: (roomId: string, updates: Partial<MeetingRoom>) => Promise<boolean>;
+  
+  // Mobile layout state
+  mobileSidebarOpen: boolean;
+  setMobileSidebarOpen: (open: boolean) => void;
 }
 
 const LOCAL_STORAGE_KEY = 'coworking_erp_mock_db';
@@ -112,6 +124,8 @@ export const useCoworkingStore = create<CoworkingState>((set, get) => ({
   subscriptionPlans: [],
   contracts: [],
   activityLogs: [],
+  mobileSidebarOpen: false,
+  setMobileSidebarOpen: (open) => set({ mobileSidebarOpen: open }),
 
   initializeStore: async () => {
     if (get().initialized) return;
@@ -213,6 +227,72 @@ export const useCoworkingStore = create<CoworkingState>((set, get) => ({
       console.error('LocalStorage parsing failed', e);
     }
 
+    const migrateAndAlignLobbySeats = (rawSeats: any[]): any[] => {
+      const lobbyFloorId = '00000000-0000-0000-0000-000000000101';
+      const defaultLobbySeats: any[] = [];
+      const groups = [
+        { start_x: 24.4, start_y: 36.5, name_prefix: 'Desk A' },
+        { start_x: 31.5, start_y: 36.5, name_prefix: 'Desk B' },
+        { start_x: 38.6, start_y: 36.5, name_prefix: 'Desk C' },
+        { start_x: 24.4, start_y: 53.8, name_prefix: 'Desk D' },
+        { start_x: 31.5, start_y: 53.8, name_prefix: 'Desk E' },
+        { start_x: 38.6, start_y: 53.8, name_prefix: 'Desk F' }
+      ];
+      let seatIndex = 1;
+      groups.forEach((g, gIdx) => {
+        const offsets = [
+          { dx: 0, dy: 0, label: '1' },
+          { dx: 3.0, dy: 0, label: '2' },
+          { dx: 0, dy: 5.0, label: '3' },
+          { dx: 3.0, dy: 5.0, label: '4' }
+        ];
+        offsets.forEach((offset, oIdx) => {
+          const idSuffix = `${gIdx + 1}0${oIdx + 1}`;
+          const name = `${g.name_prefix}${offset.label}`;
+          const pos_x = g.start_x + offset.dx;
+          const pos_y = g.start_y + offset.dy;
+          const isOccupied = seatIndex % 5 === 0;
+          const isReserved = seatIndex % 7 === 0;
+          defaultLobbySeats.push({
+            id: `00000000-0000-0000-0000-000000010${idSuffix}`,
+            floor_id: lobbyFloorId,
+            name: name,
+            status: isOccupied ? 'occupied' : isReserved ? 'reserved' : 'available',
+            pos_x: Number(pos_x.toFixed(1)),
+            pos_y: Number(pos_y.toFixed(1)),
+            type: 'hotdesk',
+            hourly_rate: 15,
+            occupant_name: isOccupied ? 'Aditi Sharma' : isReserved ? 'Sarah Jenkins' : undefined
+          });
+          seatIndex++;
+        });
+      });
+
+      const nonLobbySeats = rawSeats.filter(s => s.floor_id !== lobbyFloorId);
+      const existingLobbySeats = rawSeats.filter(s => s.floor_id === lobbyFloorId);
+
+      const mergedLobbySeats = defaultLobbySeats.map(ds => {
+        const match = existingLobbySeats.find(es => es.name.toLowerCase() === ds.name.toLowerCase() || es.id === ds.id);
+        if (match) {
+          return {
+            ...ds,
+            id: match.id,
+            status: match.status,
+            occupant_name: match.occupant_name,
+            type: match.type || ds.type,
+            hourly_rate: match.hourly_rate || ds.hourly_rate
+          };
+        }
+        return ds;
+      });
+
+      const customLobbySeats = existingLobbySeats.filter(es => 
+        !defaultLobbySeats.some(ds => ds.id === es.id || ds.name.toLowerCase() === es.name.toLowerCase())
+      );
+
+      return [...nonLobbySeats, ...mergedLobbySeats, ...customLobbySeats];
+    };
+
     if (savedState) {
       // Merge static setup mock lists so new branches & floors are added if they were created after last save
       const mergedBranches = [
@@ -223,10 +303,11 @@ export const useCoworkingStore = create<CoworkingState>((set, get) => ({
         ...(savedState.floors || []),
         ...mockFloors.filter((mf) => !(savedState.floors || []).some((sf: any) => sf.id === mf.id))
       ];
-      const mergedSeats = [
+      const rawSeats = [
         ...(savedState.seats || []),
         ...mockSeats.filter((ms) => !(savedState.seats || []).some((ss: any) => ss.id === ms.id))
       ];
+      const mergedSeats = migrateAndAlignLobbySeats(rawSeats);
 
       set({
         branches: mergedBranches,
@@ -247,12 +328,33 @@ export const useCoworkingStore = create<CoworkingState>((set, get) => ({
         activityLogs: savedState.activityLogs || mockActivityLogs,
         initialized: true
       });
+      
+      // Auto-save the migrated seats list back to localStorage
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+        branches: mergedBranches,
+        floors: mergedFloors,
+        seats: mergedSeats,
+        bookings: savedState.bookings || mockBookings,
+        meetingRooms: savedState.meetingRooms || mockMeetingRooms,
+        roomBookings: savedState.roomBookings || mockRoomBookings,
+        visitors: savedState.visitors || mockVisitors,
+        invoices: savedState.invoices || mockInvoices,
+        tickets: savedState.tickets || mockTickets,
+        notifications: savedState.notifications || mockNotifications,
+        selectedTenantId: savedState.selectedTenantId || 't1',
+        currentRole: savedState.currentRole || 'super_admin',
+        tenants: mockTenants,
+        subscriptionPlans: savedState.subscriptionPlans || mockSubscriptionPlans,
+        contracts: savedState.contracts || mockContracts,
+        activityLogs: savedState.activityLogs || mockActivityLogs
+      }));
     } else {
       // First-time load with raw mocks
+      const initialSeats = migrateAndAlignLobbySeats(mockSeats);
       set({
         branches: mockBranches,
         floors: mockFloors,
-        seats: mockSeats,
+        seats: initialSeats,
         bookings: mockBookings,
         meetingRooms: mockMeetingRooms,
         roomBookings: mockRoomBookings,
@@ -273,7 +375,7 @@ export const useCoworkingStore = create<CoworkingState>((set, get) => ({
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
         branches: mockBranches,
         floors: mockFloors,
-        seats: mockSeats,
+        seats: initialSeats,
         bookings: mockBookings,
         meetingRooms: mockMeetingRooms,
         roomBookings: mockRoomBookings,
@@ -288,6 +390,11 @@ export const useCoworkingStore = create<CoworkingState>((set, get) => ({
         contracts: mockContracts,
         activityLogs: mockActivityLogs
       }));
+    }
+
+    // Lock Floor Manager (branch_manager) to Austin Downtown (b1) on initialization
+    if (get().currentRole === 'branch_manager') {
+      get().setSelectedBranchId('b1');
     }
   },
 
@@ -623,6 +730,7 @@ export const useCoworkingStore = create<CoworkingState>((set, get) => ({
     const newVisitor: Visitor = {
       ...visitorData,
       id: 'vis_' + Math.random().toString(36).substr(2, 9),
+      branch_id: state.selectedBranchId,
       status: 'registered',
       created_at: new Date().toISOString()
     };
@@ -1032,19 +1140,36 @@ export const useCoworkingStore = create<CoworkingState>((set, get) => ({
     const state = get();
     set({ currentRole: role });
     
-    const designation = role === 'super_admin' ? 'Super Admin' : role === 'branch_manager' ? 'Branch Manager' : 'Finance Manager';
+    const designation = 
+      role === 'super_admin' ? 'Super Admin' : 
+      role === 'branch_manager' ? 'Floor Manager' : 
+      role === 'finance_manager' ? 'Finance Manager' : 'Workspace Customer';
+      
     const updatedUser = {
       ...state.currentUser,
-      id: role === 'super_admin' ? 'u_mgr' : role === 'branch_manager' ? 'u_bmgr' : 'u_fmgr',
-      name: role === 'super_admin' ? 'Alex Mercer' : role === 'branch_manager' ? 'Sarah Jenkins' : 'Michael Chang',
-      email: role === 'super_admin' ? 'alex.mercer@cowork.space' : role === 'branch_manager' ? 'sarah@jenkins.co' : 'mchang@techflow.io',
-      avatar_url: role === 'super_admin' 
-        ? 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150' 
-        : role === 'branch_manager' 
-          ? 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150' 
-          : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150'
+      id: 
+        role === 'super_admin' ? 'u_mgr' : 
+        role === 'branch_manager' ? 'u_bmgr' : 
+        role === 'finance_manager' ? 'u_fmgr' : 'u_cust',
+      name: 
+        role === 'super_admin' ? 'Alex Mercer' : 
+        role === 'branch_manager' ? 'Sarah Jenkins' : 
+        role === 'finance_manager' ? 'Michael Chang' : 'Diana Prince',
+      email: 
+        role === 'super_admin' ? 'alex.mercer@cowork.space' : 
+        role === 'branch_manager' ? 'sarah@jenkins.co' : 
+        role === 'finance_manager' ? 'mchang@techflow.io' : 'diana@themyscira.com',
+      avatar_url: 
+        role === 'super_admin' ? 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150' : 
+        role === 'branch_manager' ? 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150' : 
+        role === 'finance_manager' ? 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150' :
+        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'
     };
     set({ currentUser: updatedUser });
+    
+    if (role === 'branch_manager') {
+      get().setSelectedBranchId('b1');
+    }
     
     get().addActivityLog(`User session designated as ${designation}`, 'system', 'RBAC');
     get().addNotification(`Security Role Elevation`, `Permissions and routing updated to match ${designation} privileges.`);
@@ -1082,5 +1207,228 @@ export const useCoworkingStore = create<CoworkingState>((set, get) => ({
         activityLogs: updated
       }));
     }
+  },
+
+  addSeatState: async (seat) => {
+    const state = get();
+    const updatedSeats = [...state.seats, seat];
+    set({ seats: updatedSeats });
+    
+    if (state.isSupabaseActive) {
+      try {
+        const { error } = await supabase.from('seats').insert(seat);
+        if (error) throw error;
+      } catch (err) {
+        console.error('Supabase seat insert failed:', err);
+      }
+    } else {
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+        branches: state.branches,
+        floors: state.floors,
+        seats: updatedSeats,
+        bookings: state.bookings,
+        meetingRooms: state.meetingRooms,
+        roomBookings: state.roomBookings,
+        visitors: state.visitors,
+        invoices: state.invoices,
+        tickets: state.tickets,
+        notifications: state.notifications,
+        selectedTenantId: state.selectedTenantId,
+        currentRole: state.currentRole,
+        tenants: state.tenants,
+        subscriptionPlans: state.subscriptionPlans,
+        contracts: state.contracts,
+        activityLogs: state.activityLogs
+      }));
+    }
+    get().addActivityLog(`Added new desk ${seat.name} to layout`, 'system', 'Layout');
+    return true;
+  },
+
+  removeSeatState: async (seatId) => {
+    const state = get();
+    const updatedSeats = state.seats.filter(s => s.id !== seatId);
+    set({ seats: updatedSeats });
+    
+    if (state.isSupabaseActive) {
+      try {
+        const { error } = await supabase.from('seats').delete().eq('id', seatId);
+        if (error) throw error;
+      } catch (err) {
+        console.error('Supabase seat delete failed:', err);
+      }
+    } else {
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+        branches: state.branches,
+        floors: state.floors,
+        seats: updatedSeats,
+        bookings: state.bookings,
+        meetingRooms: state.meetingRooms,
+        roomBookings: state.roomBookings,
+        visitors: state.visitors,
+        invoices: state.invoices,
+        tickets: state.tickets,
+        notifications: state.notifications,
+        selectedTenantId: state.selectedTenantId,
+        currentRole: state.currentRole,
+        tenants: state.tenants,
+        subscriptionPlans: state.subscriptionPlans,
+        contracts: state.contracts,
+        activityLogs: state.activityLogs
+      }));
+    }
+    get().addActivityLog(`Removed desk from layout`, 'system', 'Layout');
+    return true;
+  },
+
+  modifySeatState: async (seatId, updates) => {
+    const state = get();
+    const updatedSeats = state.seats.map(s => 
+      s.id === seatId ? { ...s, ...updates } : s
+    );
+    set({ seats: updatedSeats });
+    
+    if (state.isSupabaseActive) {
+      try {
+        const { error } = await supabase.from('seats').update(updates).eq('id', seatId);
+        if (error) throw error;
+      } catch (err) {
+        console.error('Supabase seat update failed:', err);
+      }
+    } else {
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+        branches: state.branches,
+        floors: state.floors,
+        seats: updatedSeats,
+        bookings: state.bookings,
+        meetingRooms: state.meetingRooms,
+        roomBookings: state.roomBookings,
+        visitors: state.visitors,
+        invoices: state.invoices,
+        tickets: state.tickets,
+        notifications: state.notifications,
+        selectedTenantId: state.selectedTenantId,
+        currentRole: state.currentRole,
+        tenants: state.tenants,
+        subscriptionPlans: state.subscriptionPlans,
+        contracts: state.contracts,
+        activityLogs: state.activityLogs
+      }));
+    }
+    return true;
+  },
+
+  addRoomState: async (room) => {
+    const state = get();
+    const updatedRooms = [...state.meetingRooms, room];
+    set({ meetingRooms: updatedRooms });
+    
+    if (state.isSupabaseActive) {
+      try {
+        const dbRoom = { ...room, amenities: JSON.stringify(room.amenities) };
+        const { error } = await supabase.from('meeting_rooms').insert(dbRoom);
+        if (error) throw error;
+      } catch (err) {
+        console.error('Supabase meeting room insert failed:', err);
+      }
+    } else {
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+        branches: state.branches,
+        floors: state.floors,
+        seats: state.seats,
+        bookings: state.bookings,
+        meetingRooms: updatedRooms,
+        roomBookings: state.roomBookings,
+        visitors: state.visitors,
+        invoices: state.invoices,
+        tickets: state.tickets,
+        notifications: state.notifications,
+        selectedTenantId: state.selectedTenantId,
+        currentRole: state.currentRole,
+        tenants: state.tenants,
+        subscriptionPlans: state.subscriptionPlans,
+        contracts: state.contracts,
+        activityLogs: state.activityLogs
+      }));
+    }
+    get().addActivityLog(`Added new room ${room.name} to layout`, 'system', 'Layout');
+    return true;
+  },
+
+  removeRoomState: async (roomId) => {
+    const state = get();
+    const updatedRooms = state.meetingRooms.filter(r => r.id !== roomId);
+    set({ meetingRooms: updatedRooms });
+    
+    if (state.isSupabaseActive) {
+      try {
+        const { error } = await supabase.from('meeting_rooms').delete().eq('id', roomId);
+        if (error) throw error;
+      } catch (err) {
+        console.error('Supabase meeting room delete failed:', err);
+      }
+    } else {
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+        branches: state.branches,
+        floors: state.floors,
+        seats: state.seats,
+        bookings: state.bookings,
+        meetingRooms: updatedRooms,
+        roomBookings: state.roomBookings,
+        visitors: state.visitors,
+        invoices: state.invoices,
+        tickets: state.tickets,
+        notifications: state.notifications,
+        selectedTenantId: state.selectedTenantId,
+        currentRole: state.currentRole,
+        tenants: state.tenants,
+        subscriptionPlans: state.subscriptionPlans,
+        contracts: state.contracts,
+        activityLogs: state.activityLogs
+      }));
+    }
+    get().addActivityLog(`Removed room from layout`, 'system', 'Layout');
+    return true;
+  },
+
+  modifyRoomState: async (roomId, updates) => {
+    const state = get();
+    const updatedRooms = state.meetingRooms.map(r => 
+      r.id === roomId ? { ...r, ...updates } : r
+    );
+    set({ meetingRooms: updatedRooms });
+    
+    if (state.isSupabaseActive) {
+      try {
+        const dbUpdates = { ...updates };
+        if (updates.amenities) {
+          dbUpdates.amenities = JSON.stringify(updates.amenities) as any;
+        }
+        const { error } = await supabase.from('meeting_rooms').update(dbUpdates).eq('id', roomId);
+        if (error) throw error;
+      } catch (err) {
+        console.error('Supabase meeting room update failed:', err);
+      }
+    } else {
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+        branches: state.branches,
+        floors: state.floors,
+        seats: state.seats,
+        bookings: state.bookings,
+        meetingRooms: updatedRooms,
+        roomBookings: state.roomBookings,
+        visitors: state.visitors,
+        invoices: state.invoices,
+        tickets: state.tickets,
+        notifications: state.notifications,
+        selectedTenantId: state.selectedTenantId,
+        currentRole: state.currentRole,
+        tenants: state.tenants,
+        subscriptionPlans: state.subscriptionPlans,
+        contracts: state.contracts,
+        activityLogs: state.activityLogs
+      }));
+    }
+    return true;
   }
 }));

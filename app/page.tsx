@@ -1,16 +1,40 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { 
   Layers, Map, Building2, Receipt, Wrench, 
-  ArrowRight, Globe, Users, TrendingUp, Sparkles, CheckCircle2, ShieldCheck
+  ArrowRight, Globe, Users, TrendingUp, Sparkles, CheckCircle2, ShieldCheck,
+  Shield, User, Landmark, Loader2
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { toast } from 'sonner';
+import { useCoworkingStore } from '@/store/coworkingStore';
 
 export default function LandingPage() {
+  const router = useRouter();
+  const [isDemoLoading, setIsDemoLoading] = useState(false);
+  const { switchRole } = useCoworkingStore();
+
+  const handleRoleDemoBypass = (role: 'super_admin' | 'branch_manager' | 'finance_manager' | 'customer') => {
+    setIsDemoLoading(true);
+    const roleName = 
+      role === 'super_admin' ? 'Super Admin' : 
+      role === 'branch_manager' ? 'Floor Manager' : 
+      role === 'finance_manager' ? 'Finance Manager' : 'Workspace Customer';
+      
+    toast.info(`Configuring high-fidelity ${roleName} space...`, { duration: 1000 });
+    setTimeout(() => {
+      setIsDemoLoading(false);
+      switchRole(role);
+      toast.success(`Signed in as ${roleName} (Demo Mode)`);
+      router.push('/dashboard');
+    }, 800);
+  };
+
   const [activeFeature, setActiveFeature] = useState<number>(0);
 
   const stats = [
@@ -287,20 +311,87 @@ export default function LandingPage() {
           </div>
 
           <Badge className="bg-indigo-900 text-indigo-100 border border-indigo-850 text-[9px] font-bold uppercase tracking-widest px-3 py-1">
-            Fast Track Access
+            Fast Track Experience
           </Badge>
           
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
-            Ready to Streamline Your Coworking Ecosystem?
+            Ready to Experience the WorkSphere Command Center?
           </h2>
           
           <p className="text-xs sm:text-sm text-indigo-200 max-w-xl mx-auto leading-relaxed font-semibold">
-            Bypass standard authentication instantly and experience the Command Center as a Super Admin, Branch Manager, or Finance Manager.
+            Bypass standard authentication instantly. Select a role profile below to launch the dashboard and experience customized tools and security privileges.
           </p>
 
-          <div className="pt-4 flex justify-center">
-            <Link href="/login" className="bg-white hover:bg-indigo-50 text-indigo-950 font-black h-12 px-8 text-xs flex items-center justify-center gap-1.5 rounded-lg transition-all shadow-xl hover:scale-[1.01] active:scale-[0.99] cursor-pointer">
-              Launch Demo Command Center <ArrowRight className="w-4.5 h-4.5 text-indigo-950" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-6 max-w-6xl mx-auto text-left">
+            <button
+              onClick={() => handleRoleDemoBypass('super_admin')}
+              disabled={isDemoLoading}
+              className="bg-white/10 hover:bg-white/20 border border-white/10 hover:border-white/30 text-white font-bold rounded-2xl p-5 cursor-pointer transition-all flex flex-col gap-4 hover:scale-[1.02] active:scale-[0.98] h-full shadow-lg group select-none"
+            >
+              <div className="w-10 h-10 rounded-xl bg-white text-indigo-950 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                <Shield className="w-5 h-5 text-indigo-600" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-extrabold tracking-wide">Super Admin Console</span>
+                <span className="text-[10px] font-medium text-indigo-200 mt-1 leading-relaxed font-sans">
+                  Manage all organizations, switch tenants, coordinate cross-branch metrics, and configure system properties.
+                </span>
+              </div>
+            </button>
+
+            <button
+              onClick={() => handleRoleDemoBypass('branch_manager')}
+              disabled={isDemoLoading}
+              className="bg-white/10 hover:bg-white/20 border border-white/10 hover:border-white/30 text-white font-bold rounded-2xl p-5 cursor-pointer transition-all flex flex-col gap-4 hover:scale-[1.02] active:scale-[0.98] h-full shadow-lg group select-none"
+            >
+              <div className="w-10 h-10 rounded-xl bg-white text-emerald-950 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                <User className="w-5 h-5 text-emerald-600" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-extrabold tracking-wide">Floor Manager Desk</span>
+                <span className="text-[10px] font-medium text-indigo-200 mt-1 leading-relaxed font-sans">
+                  Manage layout blueprints. Place/delete desks, edit meeting rooms, check in lobby visitors, and track operations.
+                </span>
+              </div>
+            </button>
+
+            <button
+              onClick={() => handleRoleDemoBypass('finance_manager')}
+              disabled={isDemoLoading}
+              className="bg-white/10 hover:bg-white/20 border border-white/10 hover:border-white/30 text-white font-bold rounded-2xl p-5 cursor-pointer transition-all flex flex-col gap-4 hover:scale-[1.02] active:scale-[0.98] h-full shadow-lg group select-none"
+            >
+              <div className="w-10 h-10 rounded-xl bg-white text-amber-950 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                <Landmark className="w-5 h-5 text-amber-600" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-extrabold tracking-wide">Finance Manager Office</span>
+                <span className="text-[10px] font-medium text-indigo-200 mt-1 leading-relaxed font-sans">
+                  Review automated billings, draft invoices, coordinate revenue charts, and export branch-segmented MRR metrics.
+                </span>
+              </div>
+            </button>
+
+            <button
+              onClick={() => handleRoleDemoBypass('customer')}
+              disabled={isDemoLoading}
+              className="bg-white/10 hover:bg-white/20 border border-white/10 hover:border-white/30 text-white font-bold rounded-2xl p-5 cursor-pointer transition-all flex flex-col gap-4 hover:scale-[1.02] active:scale-[0.98] h-full shadow-lg group select-none"
+            >
+              <div className="w-10 h-10 rounded-xl bg-white text-indigo-950 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                <Users className="w-5 h-5 text-indigo-600" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-extrabold tracking-wide">Workspace Customer</span>
+                <span className="text-[10px] font-medium text-indigo-200 mt-1 leading-relaxed font-sans">
+                  Book hotdesks and dedicated desks, select active branch/floor layouts, chat with the AI Support Bot, and create facility tickets.
+                </span>
+              </div>
+            </button>
+          </div>
+
+          <div className="pt-6 flex flex-col sm:flex-row justify-center items-center gap-3">
+            <span className="text-indigo-300 text-xs font-semibold">Or access standard credentials sign in portal</span>
+            <Link href="/login" className="bg-white hover:bg-indigo-50 text-indigo-950 font-black h-9 px-4.5 text-xs flex items-center justify-center gap-1.5 rounded-lg transition-all shadow-xl hover:scale-[1.01] active:scale-[0.99] cursor-pointer">
+              Credentials Login <ArrowRight className="w-4 h-4 text-indigo-950" />
             </Link>
           </div>
         </div>

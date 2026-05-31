@@ -29,7 +29,8 @@ export default function BillingPage() {
     invoices,
     createInvoice,
     payInvoice,
-    currentUser
+    currentUser,
+    currentRole
   } = useCoworkingStore();
 
   // Search & Dialog state
@@ -104,6 +105,26 @@ export default function BillingPage() {
       window.print();
     }, 1000);
   };
+
+  if (currentRole === 'branch_manager') {
+    return (
+      <div className="flex-grow flex flex-col h-full overflow-hidden bg-slate-50">
+        <Header title="Billing & Invoices" />
+        <main className="flex-grow flex flex-col items-center justify-center p-6 text-center select-none">
+          <div className="w-16 h-16 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 mb-4 animate-bounce">
+            <AlertCircle className="w-8 h-8" />
+          </div>
+          <h2 className="text-xl font-extrabold text-slate-900">Access Restricted</h2>
+          <p className="text-xs text-slate-500 max-w-sm mt-1">
+            Your active security role (Floor Manager) does not possess privileges to manage platform-wide financial records and invoices.
+          </p>
+          <a href="/dashboard" className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-9 px-4.5 rounded-lg flex items-center gap-1.5 mt-5 shadow-md shadow-indigo-600/10 cursor-pointer">
+            Return to Operations Dashboard
+          </a>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex-grow flex flex-col h-full overflow-hidden bg-slate-50">

@@ -10,18 +10,19 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
   TrendingUp, FileText, UserPlus, CheckCircle2, 
-  ArrowRight, Search, Plus, Trash2, Send, Download, HelpCircle, ClipboardCheck
+  ArrowRight, Search, Plus, Trash2, Send, Download, HelpCircle, ClipboardCheck, AlertCircle
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useCoworkingStore } from '@/store/coworkingStore';
 
 // Mock Lead Pipeline Data
 const initialLeads = [
-  { id: 'l1', company: 'Solaria Labs', contact: 'Amara Varma', value: 1200, stage: 'new', email: 'amara@solaria.io', phone: '+91 98450 12345' },
-  { id: 'l2', company: 'Nova Retail Corp', contact: 'Devon Carter', value: 2400, stage: 'contacted', email: 'dcarter@nova.com', phone: '+1 415 555 9012' },
-  { id: 'l3', company: 'Hyperion Bio Tech', contact: 'Dr. Helen Cho', value: 4500, stage: 'proposal', email: 'cho@hyperion.bio', phone: '+81 3 5555 1289' },
-  { id: 'l4', company: 'Apex Ventures', contact: 'Rajesh Koothra', value: 950, stage: 'proposal', email: 'rajesh@apex.vc', phone: '+91 80 5555 9001' },
-  { id: 'l5', company: 'Chronos Logistics', contact: 'Marcus Aurel', value: 1800, stage: 'onboarding', email: 'marcus@chronos.io', phone: '+44 20 7555 9089' },
+  { id: 'l1', branch_id: 'b1', company: 'Solaria Labs', contact: 'Amara Varma', value: 1200, stage: 'new', email: 'amara@solaria.io', phone: '+91 98450 12345' },
+  { id: 'l2', branch_id: 'b2', company: 'Nova Retail Corp', contact: 'Devon Carter', value: 2400, stage: 'contacted', email: 'dcarter@nova.com', phone: '+1 415 555 9012' },
+  { id: 'l3', branch_id: 'b1', company: 'Hyperion Bio Tech', contact: 'Dr. Helen Cho', value: 4500, stage: 'proposal', email: 'cho@hyperion.bio', phone: '+81 3 5555 1289' },
+  { id: 'l4', branch_id: 'b3', company: 'Apex Ventures', contact: 'Rajesh Koothra', value: 950, stage: 'proposal', email: 'rajesh@apex.vc', phone: '+91 80 5555 9001' },
+  { id: 'l5', branch_id: 'b1', company: 'Chronos Logistics', contact: 'Marcus Aurel', value: 1800, stage: 'onboarding', email: 'marcus@chronos.io', phone: '+44 20 7555 9089' },
 ];
 
 // Mock Onboarding Tasks
@@ -33,6 +34,7 @@ const initialOnboardingTasks = [
 ];
 
 export default function LeadsPage() {
+  const { currentRole, selectedBranchId } = useCoworkingStore();
   const [leads, setLeads] = useState<any[]>([]);
   const [onboardingTasks, setOnboardingTasks] = useState(initialOnboardingTasks);
   const [loading, setLoading] = useState(true);
@@ -58,6 +60,7 @@ export default function LeadsPage() {
             // Map database fields to UI keys
             const mappedLeads = data.map(l => ({
               id: l.id,
+              branch_id: l.notes && l.notes.includes('Branch ID: ') ? l.notes.split('Branch ID: ')[1].split(',')[0].trim() : 'b1',
               company: l.company_name,
               contact: l.contact_person,
               value: l.notes && l.notes.includes('Calculated Value: $') ? parseFloat(l.notes.split('$')[1]) : 1500,
@@ -80,6 +83,26 @@ export default function LeadsPage() {
     }
     loadLeads();
   }, []);
+
+  if (currentRole === 'finance_manager') {
+    return (
+      <div className="flex-grow flex flex-col h-full overflow-hidden bg-slate-50">
+        <Header title="Lead Pipeline & Client Onboarding Hub" />
+        <main className="flex-grow flex flex-col items-center justify-center p-6 text-center select-none">
+          <div className="w-16 h-16 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 mb-4 animate-bounce">
+            <AlertCircle className="w-8 h-8" />
+          </div>
+          <h2 className="text-xl font-extrabold text-slate-900">Access Restricted</h2>
+          <p className="text-xs text-slate-500 max-w-sm mt-1">
+            Your active security role (Finance Manager) does not possess privileges to view prospective client leads or pipeline deals.
+          </p>
+          <a href="/dashboard" className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-9 px-4.5 rounded-lg flex items-center gap-1.5 mt-5 shadow-md shadow-indigo-600/10 cursor-pointer">
+            Return to Operations Dashboard
+          </a>
+        </main>
+      </div>
+    );
+  }
 
   // Handle Drag / Move Lead Stage
   const handleMoveStage = async (leadId: string, currentStage: string) => {
@@ -137,6 +160,7 @@ export default function LeadsPage() {
     // Add to leads database under proposal stage
     const newLead = {
       id: generatedId,
+      branch_id: selectedBranchId,
       company: propCompany,
       contact: 'General Contact',
       value: calculatedTotal,
@@ -160,7 +184,7 @@ export default function LeadsPage() {
           email: `${propCompany.toLowerCase().replace(/\s+/g, '')}@demo.co`,
           phone: '+1 (555) 012-9900',
           status: 'proposal',
-          notes: `Product: ${propProduct}, Seats: ${propSeats}, Rate: $${propRate}/mo. Calculated Value: $${calculatedTotal}`
+          notes: `Branch ID: ${selectedBranchId}, Product: ${propProduct}, Seats: ${propSeats}, Rate: $${propRate}/mo. Calculated Value: $${calculatedTotal}`
         }]);
       } catch (err) {
         console.error('Failed to insert new lead into Supabase:', err);
@@ -169,9 +193,18 @@ export default function LeadsPage() {
   };
 
   const filteredLeads = leads.filter(l => 
-    l.company.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    l.contact.toLowerCase().includes(searchQuery.toLowerCase())
+    l.branch_id === selectedBranchId &&
+    (l.company.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    l.contact.toLowerCase().includes(searchQuery.toLowerCase()))
   );
+
+  const filteredOnboardingTasks = onboardingTasks.filter(t => {
+    const lead = leads.find(l => l.id === t.leadId);
+    if (lead) {
+      return lead.branch_id === selectedBranchId;
+    }
+    return selectedBranchId === 'b1';
+  });
 
   return (
     <div className="flex-grow flex flex-col h-full overflow-hidden bg-slate-50">
@@ -528,7 +561,7 @@ export default function LeadsPage() {
                 </CardHeader>
                 <CardContent className="pt-5 space-y-4">
                   <div className="divide-y divide-slate-100">
-                    {onboardingTasks.map(task => (
+                    {filteredOnboardingTasks.map(task => (
                       <div key={task.id} className="py-3 flex items-center justify-between gap-4">
                         <div className="flex items-center gap-3">
                           <button
@@ -562,9 +595,9 @@ export default function LeadsPage() {
                     ))}
                   </div>
 
-                  {onboardingTasks.length === 0 && (
+                  {filteredOnboardingTasks.length === 0 && (
                     <div className="text-center py-8 text-slate-400 text-xs font-medium">
-                      No client accounts are currently in the onboarding stage. Switch leads to "Onboarding" stage to start workflows.
+                      No client accounts are currently in the onboarding stage for this branch.
                     </div>
                   )}
                 </CardContent>

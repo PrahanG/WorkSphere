@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { 
   UserCheck, UserPlus, Users, ArrowUpRight, 
-  Plus, CheckSquare, Search, Coffee, ShieldCheck, DoorOpen 
+  Plus, CheckSquare, Search, Coffee, ShieldCheck, DoorOpen, AlertCircle
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -29,7 +29,9 @@ export default function VisitorsPage() {
     addVisitor,
     checkInVisitor,
     checkOutVisitor,
-    currentUser
+    currentUser,
+    currentRole,
+    selectedBranchId
   } = useCoworkingStore();
 
   // Search & Dialog state
@@ -46,16 +48,39 @@ export default function VisitorsPage() {
   const [arrivalTime, setArrivalTime] = useState<string>('10:00');
   const [purpose, setPurpose] = useState<string>('');
 
-  const filteredVisitors = visitors.filter(vis => {
+  if (currentRole === 'finance_manager') {
+    return (
+      <div className="flex-grow flex flex-col h-full overflow-hidden bg-slate-50">
+        <Header title="Smart Visitor Management" />
+        <main className="flex-grow flex flex-col items-center justify-center p-6 text-center select-none">
+          <div className="w-16 h-16 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 mb-4 animate-bounce">
+            <AlertCircle className="w-8 h-8" />
+          </div>
+          <h2 className="text-xl font-extrabold text-slate-900">Access Restricted</h2>
+          <p className="text-xs text-slate-500 max-w-sm mt-1">
+            Your active security role (Finance Manager) does not possess privileges to manage smart visitor check-ins or lobby logs.
+          </p>
+          <a href="/dashboard" className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-9 px-4.5 rounded-lg flex items-center gap-1.5 mt-5 shadow-md shadow-indigo-600/10 cursor-pointer">
+            Return to Operations Dashboard
+          </a>
+        </main>
+      </div>
+    );
+  }
+
+  // Filter visitors to only display ones belonging to the selected branch
+  const branchVisitors = visitors.filter(vis => vis.branch_id === selectedBranchId);
+
+  const filteredVisitors = branchVisitors.filter(vis => {
     return vis.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
            (vis.company && vis.company.toLowerCase().includes(searchQuery.toLowerCase())) || 
            (vis.host_name && vis.host_name.toLowerCase().includes(searchQuery.toLowerCase()));
   });
 
-  const totalCount = visitors.length;
-  const checkedInCount = visitors.filter(v => v.status === 'checked_in').length;
-  const registeredCount = visitors.filter(v => v.status === 'registered').length;
-  const checkedOutCount = visitors.filter(v => v.status === 'checked_out').length;
+  const totalCount = branchVisitors.length;
+  const checkedInCount = branchVisitors.filter(v => v.status === 'checked_in').length;
+  const registeredCount = branchVisitors.filter(v => v.status === 'registered').length;
+  const checkedOutCount = branchVisitors.filter(v => v.status === 'checked_out').length;
 
   const handleRegisterVisitor = async (e: React.FormEvent) => {
     e.preventDefault();

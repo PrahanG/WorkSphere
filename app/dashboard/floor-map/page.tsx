@@ -1,1646 +1,1900 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useCoworkingStore } from '@/store/coworkingStore';
-import Header from '@/components/dashboard/Header';
 import { 
-  Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter
-} from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { 
-  Select, SelectContent, SelectItem, 
-  SelectTrigger, SelectValue 
-} from '@/components/ui/select';
-import { 
-  Layers, Sparkles, User, Info, 
-  Clock, CheckCircle2, AlertTriangle, ShieldCheck, ChevronLeft, ChevronRight, Calendar, Plus, Minus
+  Search, Users, CheckCircle, Calendar, 
+  Layers, Lock, Coffee, Compass, HelpCircle, 
+  Activity, Sparkles, Plus, X, 
+  Tv, Wifi, ShieldAlert, Check
 } from 'lucide-react';
+import { Seat, SeatType, SeatStatus } from '@/types';
 import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
-import { SeatStatus, SeatType, Seat } from '@/types';
 
-// ==========================================
-// MOCK DATA FOR 3 DISTINCT LAYOUTS
-// ==========================================
-
-// Layout 1: Lobby & Open Space (Ground Floor / Lobby)
-const mockRoomsLobby = [
-  { id: 'boardroom', name: 'Boardroom', type: 'room', capacity: 12, hourly_rate: 75, status: 'available', pos_x: 292, pos_y: 70 },
-  { id: 'podcast', name: 'Work & Collaboration Studio', type: 'room', capacity: 8, hourly_rate: 45, status: 'reserved', occupant_name: 'TechFlow Team', pos_x: 555, pos_y: 212 },
-  { id: 'classroom', name: 'Classroom', type: 'room', capacity: 15, hourly_rate: 60, status: 'occupied', occupant_name: 'Growth Academy', pos_x: 727, pos_y: 212 },
-  { id: 'lobby_washroom', name: 'Lobby Washrooms & WC', type: 'room', capacity: 4, hourly_rate: 0, status: 'available', pos_x: 260, pos_y: 250 },
-  { id: 'lobby_lounge', name: 'WorkSphere Café & Espresso Lounge', type: 'room', capacity: 20, hourly_rate: 0, status: 'available', pos_x: 195, pos_y: 400 }
-];
-
-const mockOfficesLobby = [
-  { id: 'office_1', name: 'Premium Office', type: 'office', capacity: 8, hourly_rate: 120, status: 'reserved', occupant_name: 'Stark Industries', pos_x: 120, pos_y: 305 },
-];
-
-// Layout 2: Premium Suites & Executive Offices (f2 / Level 2)
-const mockRoomsSuites = [
-  { id: 'exec_boardroom', name: 'Executive Boardroom', type: 'room', capacity: 16, hourly_rate: 100, status: 'available', pos_x: 425, pos_y: 325 },
-  { id: 'vip_lounge', name: 'VIP Lounge', type: 'room', capacity: 8, hourly_rate: 55, status: 'available', pos_x: 425, pos_y: 110 },
-  { id: 'suites_washroom', name: 'Executive Washrooms & WC', type: 'room', capacity: 4, hourly_rate: 0, status: 'available', pos_x: 90, pos_y: 235 }
-];
-
-const mockOfficesSuites = [
-  { id: 's201', name: 'Suite 201', type: 'office', capacity: 6, hourly_rate: 80, status: 'occupied', occupant_name: 'Diana Prince', pos_x: 15, pos_y: 25 },
-  { id: 's202', name: 'Suite 202', type: 'office', capacity: 6, hourly_rate: 80, status: 'available', pos_x: 40, pos_y: 25 },
-  { id: 's203', name: 'Suite 203', type: 'office', capacity: 8, hourly_rate: 85, status: 'occupied', occupant_name: 'Stark Industries', pos_x: 65, pos_y: 25 },
-  { id: 's204', name: 'Suite 204', type: 'office', capacity: 8, hourly_rate: 90, status: 'available', pos_x: 85, pos_y: 25 },
-  { id: 's205', name: 'Suite C1', type: 'office', capacity: 4, hourly_rate: 30, status: 'available', pos_x: 25, pos_y: 70 },
-  { id: 's206', name: 'Suite C2', type: 'office', capacity: 4, hourly_rate: 30, status: 'occupied', occupant_name: 'Marcus Aurelius', pos_x: 50, pos_y: 70 },
-  { id: 's207', name: 'Suite C3', type: 'office', capacity: 4, hourly_rate: 30, status: 'available', pos_x: 75, pos_y: 70 }
-];
-
-// Layout 3: SV Tech & Podcast Creative Hub (f3 / SV Main Floor)
-const mockRoomsTech = [
-  { id: 'maker_lab', name: 'Hardware Maker Lab & Classroom', type: 'room', capacity: 10, hourly_rate: 85, status: 'available', pos_x: 240, pos_y: 350 },
-  { id: 'pitch_arena', name: 'Pitch Event Arena Boardroom', type: 'room', capacity: 30, hourly_rate: 120, status: 'available', pos_x: 600, pos_y: 350 },
-  { id: 'tech_washroom', name: 'Tech Corridor Washrooms & WC', type: 'room', capacity: 4, hourly_rate: 0, status: 'available', pos_x: 90, pos_y: 235 },
-  { id: 'tech_lounge', name: 'Collaborative Lounge Bench', type: 'room', capacity: 12, hourly_rate: 0, status: 'available', pos_x: 460, pos_y: 275 }
-];
-
-const mockOfficesTech = [
-  { id: 's305', name: 'Bay Studio A', type: 'office', capacity: 8, hourly_rate: 75, status: 'occupied', occupant_name: 'Y-Combinator Inc.', pos_x: 25, pos_y: 65 },
-  { id: 's306', name: 'Bay Studio B', type: 'office', capacity: 8, hourly_rate: 75, status: 'available', pos_x: 65, pos_y: 65 }
-];
-
+// Coordinates mapping details for seats based on their type and index on each floor
+const getSeatCoordinates = (type: SeatType, index: number, branchId: string) => {
+  if (type === 'hotdesk') {
+    if (branchId === 'b2') {
+      // Wayne Foyer - 4 standard clusters of 6 desks, 0 gap desks
+      const cluster = Math.floor(index / 6) % 4;
+      const deskInCluster = index % 6;
+      const clusterX = [240, 280, 320, 360][cluster];
+      const clusterY = 130;
+      const offsetX = deskInCluster % 2 === 0 ? -10 : 10;
+      const offsetY = [-18, 0, 18][Math.floor(deskInCluster / 2)];
+      return { x: clusterX + offsetX, y: clusterY + offsetY };
+    } else if (branchId === 'b3') {
+      // Al-Kindi Hub - 2 standard clusters of 6, 3 gap clusters of 4 (Indices >= 12)
+      if (index >= 12) {
+        const cluster = Math.floor((index - 12) / 4) % 3;
+        const deskInCluster = (index - 12) % 4;
+        const clusterX = [440, 480, 520][cluster];
+        const clusterY = 285;
+        const offsetX = deskInCluster % 2 === 0 ? -10 : 10;
+        const offsetY = Math.floor(deskInCluster / 2) === 0 ? -10 : 10;
+        return { x: clusterX + offsetX, y: clusterY + offsetY };
+      }
+      const cluster = Math.floor(index / 6) % 2;
+      const deskInCluster = index % 6;
+      const clusterX = [280, 320][cluster];
+      const clusterY = 130;
+      const offsetX = deskInCluster % 2 === 0 ? -10 : 10;
+      const offsetY = [-18, 0, 18][Math.floor(deskInCluster / 2)];
+      return { x: clusterX + offsetX, y: clusterY + offsetY };
+    } else {
+      // Stark Tower (b1) - 3 standard clusters of 6, 2 gap clusters of 4 (Indices >= 18)
+      if (index >= 18) {
+        const cluster = Math.floor((index - 18) / 4);
+        const deskInCluster = (index - 18) % 4;
+        const clusterX = [440, 520][cluster]; // Corrected from [460, 540] to align with [440, 520] CAD islands
+        const clusterY = 285;
+        const offsetX = deskInCluster % 2 === 0 ? -10 : 10;
+        const offsetY = Math.floor(deskInCluster / 2) === 0 ? -10 : 10;
+        return { x: clusterX + offsetX, y: clusterY + offsetY };
+      }
+      const cluster = Math.floor(index / 6) % 3;
+      const deskInCluster = index % 6;
+      const clusterX = [260, 300, 340][cluster];
+      const clusterY = 130;
+      const offsetX = deskInCluster % 2 === 0 ? -10 : 10;
+      const offsetY = [-18, 0, 18][Math.floor(deskInCluster / 2)];
+      return { x: clusterX + offsetX, y: clusterY + offsetY };
+    }
+  } else if (type === 'dedicated') {
+    if (branchId === 'b2') {
+      // Wayne Foyer - 2 clusters of 10 desks
+      const cluster = Math.floor(index / 10) % 2;
+      const deskInCluster = index % 10;
+      const clusterX = [280, 320][cluster];
+      const clusterY = 330;
+      const offsetX = deskInCluster % 2 === 0 ? -10 : 10;
+      const offsetY = [-38.5, -19, 0, 19, 38.5][Math.floor(deskInCluster / 2)]; // Perfectly aligned vertically
+      return { x: clusterX + offsetX, y: clusterY + offsetY };
+    } else if (branchId === 'b3') {
+      // Al-Kindi Hub - 4 clusters of 10 desks
+      const cluster = Math.floor(index / 10) % 4;
+      const deskInCluster = index % 10;
+      const clusterX = [240, 280, 320, 360][cluster];
+      const clusterY = 330;
+      const offsetX = deskInCluster % 2 === 0 ? -10 : 10;
+      const offsetY = [-38.5, -19, 0, 19, 38.5][Math.floor(deskInCluster / 2)]; // Perfectly aligned vertically
+      return { x: clusterX + offsetX, y: clusterY + offsetY };
+    } else {
+      // Stark Tower (b1) - 3 clusters of 10 desks
+      const cluster = Math.floor(index / 10) % 3;
+      const deskInCluster = index % 10;
+      const clusterX = [260, 300, 340][cluster];
+      const clusterY = 330;
+      const offsetX = deskInCluster % 2 === 0 ? -10 : 10;
+      const offsetY = [-38.5, -19, 0, 19, 38.5][Math.floor(deskInCluster / 2)]; // Perfectly aligned vertically
+      return { x: clusterX + offsetX, y: clusterY + offsetY };
+    }
+  } else {
+    // Premium suites (Offices P1 - P4) at top right (x: 620 to 820, y: 60 to 200)
+    const officeIdx = index % 4;
+    let officeX = [645, 695, 745, 795][officeIdx];
+    if (branchId === 'b2') {
+      officeX = [650, 700, 750, 800][officeIdx];
+    } else if (branchId === 'b3') {
+      officeX = [642, 687, 737, 792][officeIdx];
+    }
+    const officeY = 172; // Shifted down to the bottom glass windows to completely clear room text labels at the center
+    
+    // Offset slightly if there are multiple seats per office suite
+    const subIdx = Math.floor(index / 4);
+    const offsetX = subIdx % 2 === 0 ? -8 : 8;
+    const offsetY = Math.floor(subIdx / 2) === 0 ? -6 : 6; // Refined to make dots fit compactly in the bottom corners
+    
+    return { x: officeX + offsetX, y: officeY + offsetY };
+  }
+};
 
 export default function FloorMapPage() {
-  const {
-    selectedBranchId,
-    branches,
-    floors,
-    seats,
-    selectedFloorId,
+  const { 
+    branches, 
+    floors, 
+    seats, 
+    bookings,
+    selectedBranchId, 
+    selectedFloorId, 
+    setSelectedBranchId, 
     setSelectedFloorId,
     bookSeat,
-    cancelSeatBooking,
-    updateSeatStatus,
-    meetingRooms,
-    roomBookings,
+    modifySeatState,
     bookRoom,
-    cancelRoomBooking
+    cancelRoomBooking,
+    roomBookings,
+    addSeatState,
+    addRoomState,
+    meetingRooms,
+    currentRole,
+    currentUser
   } = useCoworkingStore();
 
-  const selectedBranch = branches.find(b => b.id === selectedBranchId);
-  const branchFloors = floors.filter(f => f.branch_id === selectedBranchId);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterType, setFilterType] = useState<string>('all');
+  const [selectedSeat, setSelectedSeat] = useState<Seat | null>(null);
+  const [selectedRoom, setSelectedRoom] = useState<any | null>(null);
+  const [clientNameInput, setClientNameInput] = useState('');
+  const [durationInput, setDurationInput] = useState('4');
+  const [bookingSuccess, setBookingSuccess] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
 
-  // Extract floor level dynamically to map to layout images
-  const selectedFloor = floors.find(f => f.id === selectedFloorId);
-  const floorLevel = selectedFloor ? (selectedFloor.level || 1) : 1;
+  // Active seat booking calculation at top-level
+  const activeSeatBooking = useMemo(() => {
+    if (!selectedSeat) return null;
+    return bookings.find(b => b.seat_id === selectedSeat.id && b.status === 'active');
+  }, [bookings, selectedSeat]);
 
-  const getFloorLayoutImageUrl = (level: number): string => {
-    switch (level) {
-      case 2: return '/floor-maps/layout-2.png';
-      case 3: return '/floor-maps/layout-3.png';
-      case 4: return '/floor-maps/layout-4.png';
-      default: return '/floor-maps/layout-1.png';
-    }
-  };
+  // Active branch & floor configurations
+  const activeBranch = useMemo(() => branches.find(b => b.id === selectedBranchId), [branches, selectedBranchId]);
+  const activeFloor = useMemo(() => floors.find(f => f.id === selectedFloorId), [floors, selectedFloorId]);
+  const branchFloors = useMemo(() => floors.filter(f => f.branch_id === selectedBranchId), [floors, selectedBranchId]);
 
-  // Active View mode mimicking the four design screens: 'desks', 'rooms', 'offices', 'occupancy'
-  const [activeView, setActiveView] = useState<'desks' | 'rooms' | 'offices' | 'occupancy'>('desks');
-
-  // Filter and Search States
-  const [selectedDeskType, setSelectedDeskType] = useState<string>('all');
-  const [selectedAvailability, setSelectedAvailability] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-
-  // Local mutable state for Meeting Rooms and Private Offices across layouts
-  const [roomsLobbyList, setRoomsLobbyList] = useState(mockRoomsLobby);
-  const [officesLobbyList, setOfficesLobbyList] = useState(mockOfficesLobby);
-
-  const [roomsSuitesList, setRoomsSuitesList] = useState(mockRoomsSuites);
-  const [officesSuitesList, setOfficesSuitesList] = useState(mockOfficesSuites);
-
-  const [roomsTechList, setRoomsTechList] = useState(mockRoomsTech);
-  const [officesTechList, setOfficesTechList] = useState(mockOfficesTech);
-
-  const [roomsExecList, setRoomsExecList] = useState([
-    { id: 'grand_levine_boardroom', name: 'Grand Levine Boardroom', type: 'room', capacity: 16, hourly_rate: 100, status: 'available', pos_x: 320, pos_y: 70 },
-    { id: 'work_collab_studio_f4', name: 'Work & Collaboration Studio', type: 'room', capacity: 12, hourly_rate: 50, status: 'available', pos_x: 180, pos_y: 385 },
-    { id: 'grand_reception_f4', name: 'Grand Reception Hall & Lounge', type: 'room', capacity: 20, hourly_rate: 65, status: 'available', pos_x: 180, pos_y: 195 },
-    { id: 'zen_wellness_f4', name: 'Zen Wellness Terrace & Relaxation', type: 'room', capacity: 10, hourly_rate: 55, status: 'available', pos_x: 740, pos_y: 250 },
-    { id: 'garden_passage_f4', name: 'Garden Passage', type: 'room', capacity: 8, hourly_rate: 40, status: 'available', pos_x: 480, pos_y: 195 },
-    { id: 'exec_washroom', name: 'Executive Penthouse Washrooms & WC', type: 'room', capacity: 4, hourly_rate: 0, status: 'available', pos_x: 740, pos_y: 160 }
-  ]);
-
-  const [officesExecList, setOfficesExecList] = useState([
-    { id: 'premium_office_1', name: 'Premium Office 1', type: 'office', capacity: 6, hourly_rate: 90, status: 'available', pos_x: 490, pos_y: 50 },
-    { id: 'premium_focus_office_2', name: 'Premium Focus Office 2', type: 'office', capacity: 6, hourly_rate: 90, status: 'available', pos_x: 600, pos_y: 50 }
-  ]);
-
-  // Synchronise dynamic rooms and offices lists with database/store state
-  useEffect(() => {
-    const branchCode = getBranchCode(selectedBranchId);
-    
-    // Sync Lobby Rooms
-    setRoomsLobbyList(prev => prev.map(room => {
-      const uuid = getRoomId(room.id);
-      const storeRoom = meetingRooms.find(r => r.id === uuid);
-      const isBooked = roomBookings.some(rb => rb.room_id === uuid && rb.status === 'active');
-      const activeBooking = roomBookings.find(rb => rb.room_id === uuid && rb.status === 'active');
-      return {
-        ...room,
-        id: uuid,
-        name: storeRoom?.name || room.name,
-        hourly_rate: storeRoom?.hourly_rate !== undefined ? Number(storeRoom.hourly_rate) : room.hourly_rate,
-        status: isBooked ? 'occupied' as const : 'available' as const,
-        occupant_name: activeBooking?.user_name || ''
-      };
-    }));
-
-    // Sync Lobby Offices
-    setOfficesLobbyList(prev => prev.map(office => {
-      const uuid = getOfficeId(office.id);
-      const storeSeat = seats.find(s => s.id === uuid);
-      return {
-        ...office,
-        id: uuid,
-        status: storeSeat ? (storeSeat.status === 'occupied' || storeSeat.status === 'reserved' ? 'reserved' as const : 'available' as const) : office.status,
-        occupant_name: storeSeat?.occupant_name || ''
-      };
-    }));
-
-    // Sync Suites Rooms (Level 2)
-    setRoomsSuitesList(prev => prev.map(room => {
-      const uuid = getRoomId(room.id);
-      const storeRoom = meetingRooms.find(r => r.id === uuid);
-      const isBooked = roomBookings.some(rb => rb.room_id === uuid && rb.status === 'active');
-      const activeBooking = roomBookings.find(rb => rb.room_id === uuid && rb.status === 'active');
-      return {
-        ...room,
-        id: uuid,
-        name: storeRoom?.name || room.name,
-        hourly_rate: storeRoom?.hourly_rate !== undefined ? Number(storeRoom.hourly_rate) : room.hourly_rate,
-        status: isBooked ? 'occupied' as const : 'available' as const,
-        occupant_name: activeBooking?.user_name || ''
-      };
-    }));
-
-    // Sync Suites Offices (Level 2)
-    setOfficesSuitesList(prev => prev.map(office => {
-      const uuid = getOfficeId(office.id);
-      const storeSeat = seats.find(s => s.id === uuid);
-      return {
-        ...office,
-        id: uuid,
-        status: storeSeat ? (storeSeat.status === 'occupied' || storeSeat.status === 'reserved' ? 'reserved' as const : 'available' as const) : office.status,
-        occupant_name: storeSeat?.occupant_name || ''
-      };
-    }));
-
-    // Sync Tech Rooms (Level 3)
-    setRoomsTechList(prev => prev.map(room => {
-      const uuid = getRoomId(room.id);
-      const storeRoom = meetingRooms.find(r => r.id === uuid);
-      const isBooked = roomBookings.some(rb => rb.room_id === uuid && rb.status === 'active');
-      const activeBooking = roomBookings.find(rb => rb.room_id === uuid && rb.status === 'active');
-      return {
-        ...room,
-        id: uuid,
-        name: storeRoom?.name || room.name,
-        hourly_rate: storeRoom?.hourly_rate !== undefined ? Number(storeRoom.hourly_rate) : room.hourly_rate,
-        status: isBooked ? 'occupied' as const : 'available' as const,
-        occupant_name: activeBooking?.user_name || ''
-      };
-    }));
-
-    // Sync Tech Offices (Level 3)
-    setOfficesTechList(prev => prev.map(office => {
-      const uuid = getOfficeId(office.id);
-      const storeSeat = seats.find(s => s.id === uuid);
-      return {
-        ...office,
-        id: uuid,
-        status: storeSeat ? (storeSeat.status === 'occupied' || storeSeat.status === 'reserved' ? 'reserved' as const : 'available' as const) : office.status,
-        occupant_name: storeSeat?.occupant_name || ''
-      };
-    }));
-
-    // Sync Exec Rooms (Level 4)
-    setRoomsExecList(prev => prev.map(room => {
-      const uuid = getRoomId(room.id);
-      const storeRoom = meetingRooms.find(r => r.id === uuid);
-      const isBooked = roomBookings.some(rb => rb.room_id === uuid && rb.status === 'active');
-      const activeBooking = roomBookings.find(rb => rb.room_id === uuid && rb.status === 'active');
-      return {
-        ...room,
-        id: uuid,
-        name: storeRoom?.name || room.name,
-        hourly_rate: storeRoom?.hourly_rate !== undefined ? Number(storeRoom.hourly_rate) : room.hourly_rate,
-        status: isBooked ? 'occupied' as const : 'available' as const,
-        occupant_name: activeBooking?.user_name || ''
-      };
-    }));
-
-    // Sync Exec Offices (Level 4)
-    setOfficesExecList(prev => prev.map(office => {
-      const uuid = getOfficeId(office.id);
-      const storeSeat = seats.find(s => s.id === uuid);
-      return {
-        ...office,
-        id: uuid,
-        status: storeSeat ? (storeSeat.status === 'occupied' || storeSeat.status === 'reserved' ? 'reserved' as const : 'available' as const) : office.status,
-        occupant_name: storeSeat?.occupant_name || ''
-      };
-    }));
-  }, [selectedBranchId, selectedFloorId, seats, meetingRooms, roomBookings]);
-
-  // Local Booking Form State (Bottom Panel)
-  const [selectedSeatId, setSelectedSeatId] = useState<string | null>(null);
-  const [bookingUser, setBookingUser] = useState<string>('Aditi Sharma');
-  
-  // Date State fully wired to date controls
-  const [activeDate, setActiveDate] = useState<Date>(new Date(2026, 4, 24)); // May 24, 2026
-  const [bookingTime, setArrivalTime] = useState<string>('09:00');
-  const [endTime, setEndTime] = useState<string>('18:00');
-  
-  const [isSubmitLoading, setIsSubmitLoading] = useState<boolean>(false);
-  const [seatCount, setSeatCount] = useState<number>(1);
-
-  // Synchronise form dates with activeDate
-  const bookingDateStr = activeDate.toISOString().split('T')[0];
-
-  // Auto-select first floor if not set
-  useEffect(() => {
-    if (branchFloors.length > 0) {
-      const match = branchFloors.find(f => f.id === selectedFloorId);
-      if (!match) {
-        setSelectedFloorId(branchFloors[0].id);
+  // List of active room definitions for rendering & clicking
+  // List of active room definitions for rendering & clicking
+  const floorRooms = useMemo(() => {
+    const baseRooms = [
+      {
+        id: 'room-reception',
+        name: selectedBranchId === 'b2' ? 'Wayne Welcome Lounge' : selectedBranchId === 'b3' ? 'Grand Parisian Foyer' : 'Welcome Reception & Foyer',
+        shortName: 'Reception',
+        type: 'reception',
+        x: 50, 
+        y: selectedBranchId === 'b3' ? 180 : 200, 
+        w: 130, 
+        h: selectedBranchId === 'b3' ? 140 : 120,
+        description: selectedBranchId === 'b2' ? 'Main greeting lobby, visitor screening, and security sign-in.' : selectedBranchId === 'b3' ? 'Main lobby featuring botanical archways, visitor kiosk, and sign-in.' : 'Main greeting lobby, sign-in kiosk, guest check-in desk.',
+        capacity: 15,
+        amenities: ['Coffee Access', 'Kiosk Kiosks', 'Social Lounge access']
+      },
+      {
+        id: 'room-top-lounge',
+        name: selectedBranchId === 'b2' ? 'Alfred Social Club' : selectedBranchId === 'b3' ? 'Montmartre Art Café' : 'Central Social Lounge',
+        shortName: selectedBranchId === 'b2' ? 'Social Club' : selectedBranchId === 'b3' ? 'Art Café' : 'Social Lounge',
+        type: 'lounge',
+        x: selectedBranchId === 'b2' ? 420 : 50, 
+        y: 60, 
+        w: selectedBranchId === 'b2' ? 160 : 130, 
+        h: selectedBranchId === 'b3' ? 120 : 140,
+        description: selectedBranchId === 'b2' ? 'High-back leather armchairs, private library shelves, and ambient fireplace.' : selectedBranchId === 'b3' ? 'Cozy creative seating, ambient Parisian jazz music, and whiteboard boards.' : 'Informal dynamic meeting area, comfortable sofas, plants.',
+        capacity: 10,
+        amenities: selectedBranchId === 'b2' ? ['Soft Leather Chairs', 'Fireplace Vibe', 'Magazines'] : ['Creative Boards', 'Soft Seating', 'Social Vibe']
+      },
+      {
+        id: 'room-quiet-pods',
+        name: selectedBranchId === 'b2' ? 'Batcave Secure Pods' : selectedBranchId === 'b3' ? 'Sorbonne Focus Nooks' : 'Quiet Focus Pods',
+        shortName: 'Quiet Pods',
+        type: 'office',
+        x: 50, y: 320, w: 130, h: 140,
+        description: selectedBranchId === 'b2' ? 'Encrypted terminal connections, acoustic steel isolation, and deep-focus seating.' : selectedBranchId === 'b3' ? 'Silent individual focus booths with adjustable study lights and ergonomic seating.' : 'Soundproof individual focus booths equipped with ergonomic seating, power links, and adjustable task lighting.',
+        capacity: 4,
+        amenities: ['Acoustic insulation', 'Ergonomic task chair', 'Adjustable lighting', 'USB-C Charging']
+      },
+      {
+        id: 'room-cafe',
+        name: selectedBranchId === 'b2' ? 'Wayne Manor Dining' : selectedBranchId === 'b3' ? 'Rive Gauche Café' : 'WorkSphere Café & Bar',
+        shortName: 'Café & Bar',
+        type: 'cafe',
+        x: selectedBranchId === 'b2' ? 50 : 420, 
+        y: 60, 
+        w: selectedBranchId === 'b2' ? 130 : 160, 
+        h: selectedBranchId === 'b3' ? 120 : 140,
+        description: selectedBranchId === 'b2' ? 'Butler-style coffee bar, fresh organic refreshments, and corporate seating.' : selectedBranchId === 'b3' ? 'Freshly baked pastries, artisanal espresso roasters, and organic tea bar.' : 'Artisanal kitchen bar, seating stools, organic refreshments.',
+        capacity: 20,
+        amenities: ['Coffee Machine', 'High Stools', 'Snacks']
+      },
+      {
+        id: 'room-washrooms',
+        name: 'Executive Washrooms & WC',
+        shortName: 'Washrooms',
+        type: 'washrooms',
+        x: 420, 
+        y: selectedBranchId === 'b3' ? 300 : 320, 
+        w: 80, 
+        h: selectedBranchId === 'b3' ? 160 : 140,
+        description: 'Restrooms with premium toiletries and hot water.',
+        capacity: 4,
+        amenities: ['Premium toiletries', 'Touchless sinks']
+      },
+      {
+        id: 'room-foyer-lounge',
+        name: 'Foyer Collaboration Lounge',
+        shortName: 'Foyer Lounge',
+        type: 'lounge',
+        x: 500, 
+        y: selectedBranchId === 'b3' ? 300 : 320, 
+        w: 80, 
+        h: selectedBranchId === 'b3' ? 90 : 80,
+        description: 'Cozy seating nook situated near washrooms and the printer hub.',
+        capacity: 4,
+        amenities: ['Plush armchairs', 'Whiteboard']
+      },
+      {
+        id: 'room-print-hub',
+        name: 'Secure Printing & Copy Hub',
+        shortName: 'Print Hub',
+        type: 'washrooms',
+        x: 500, 
+        y: selectedBranchId === 'b3' ? 390 : 400, 
+        w: 80, 
+        h: selectedBranchId === 'b3' ? 70 : 60,
+        description: 'Self-service printer hub equipped with high-speed multi-function copiers, secure member release, and paper/binding station.',
+        capacity: 2,
+        amenities: ['High-speed Multi-Printer', 'Secure Keycard Release', 'Paper Guillotine', 'Document Binding']
+      },
+      {
+        id: 'room-boardroom',
+        name: selectedBranchId === 'b2' ? 'Wayne Enterprises Boardroom' : selectedBranchId === 'b3' ? 'Al-Kindi Council Chamber' : 'Executive Boardroom (B1)',
+        shortName: 'Boardroom',
+        type: 'boardroom',
+        x: selectedBranchId === 'b3' ? 730 : 620, 
+        y: 260, 
+        w: selectedBranchId === 'b2' ? 110 : 90, 
+        h: 200,
+        description: selectedBranchId === 'b2' ? 'Corporate mahogany conference table, smart holographic screens, and secure communication link.' : selectedBranchId === 'b3' ? 'Design-thinking Council chamber with interactive digital screens and mobile displays.' : 'Premium presentation space with smart screens, 4K cameras.',
+        capacity: 12,
+        amenities: ['4K Camera System', 'Zoom Room Tech', 'Conference table', 'Glass Board']
+      },
+      {
+        id: 'room-conf-1',
+        name: 'Conference Room C1',
+        shortName: 'Conf. C1',
+        type: 'conference',
+        x: selectedBranchId === 'b3' ? 620 : selectedBranchId === 'b2' ? 730 : 710, 
+        y: 260, 
+        w: selectedBranchId === 'b3' ? 110 : selectedBranchId === 'b2' ? 90 : 110, 
+        h: 100,
+        description: 'Dynamic team room suitable for creative workshops.',
+        capacity: 8,
+        amenities: ['Ultra-wide TV', 'Mobile whiteboard']
+      },
+      {
+        id: 'room-conf-2',
+        name: 'Conference Room C2',
+        shortName: 'Conf. C2',
+        type: 'conference',
+        x: selectedBranchId === 'b3' ? 620 : selectedBranchId === 'b2' ? 730 : 710, 
+        y: 360, 
+        w: selectedBranchId === 'b3' ? 110 : selectedBranchId === 'b2' ? 90 : 110, 
+        h: 100,
+        description: 'Compact focus room perfect for presentations.',
+        capacity: 6,
+        amenities: ['Flat Screen TV', 'Acoustic wall-panels']
+      },
+      // The 4 private suites
+      {
+        id: 'room-p1',
+        name: 'Private Suite P1',
+        shortName: 'Suite P1',
+        type: 'office',
+        x: 620, 
+        y: 60, 
+        w: selectedBranchId === 'b2' ? 60 : selectedBranchId === 'b3' ? 45 : 50, 
+        h: 140,
+        description: 'Dedicated team office suite with acoustic glass frontage.',
+        capacity: 4,
+        amenities: ['Desks & Office Chairs', 'Fitted storage', 'Keycard Access']
+      },
+      {
+        id: 'room-p2',
+        name: 'Private Suite P2',
+        shortName: 'Suite P2',
+        type: 'office',
+        x: selectedBranchId === 'b2' ? 680 : selectedBranchId === 'b3' ? 665 : 670, 
+        y: 60, 
+        w: selectedBranchId === 'b2' ? 40 : selectedBranchId === 'b3' ? 45 : 50, 
+        h: 140,
+        description: 'Secure lockable team suite with high ceiling.',
+        capacity: 4,
+        amenities: ['Executive desks', 'Dedicated whiteboard']
+      },
+      {
+        id: 'room-p3',
+        name: 'Private Suite P3',
+        shortName: 'Suite P3',
+        type: 'office',
+        x: selectedBranchId === 'b2' ? 720 : selectedBranchId === 'b3' ? 710 : 720, 
+        y: 60, 
+        w: selectedBranchId === 'b2' ? 60 : selectedBranchId === 'b3' ? 55 : 50, 
+        h: 140,
+        description: 'Fitted premium glass-front suite with corporate layouts.',
+        capacity: 4,
+        amenities: ['Comfort office chairs', 'Keycard Access']
+      },
+      {
+        id: 'room-p4',
+        name: 'Private Suite P4',
+        shortName: 'Suite P4',
+        type: 'office',
+        x: selectedBranchId === 'b2' ? 780 : selectedBranchId === 'b3' ? 765 : 770, 
+        y: 60, 
+        w: selectedBranchId === 'b2' ? 40 : selectedBranchId === 'b3' ? 55 : 50, 
+        h: 140,
+        description: 'Corner private suite with beautiful street overlook.',
+        capacity: 4,
+        amenities: ['Double monitors support', 'Independent HVAC']
       }
-    }
-  }, [selectedBranchId, branchFloors, selectedFloorId, setSelectedFloorId]);
-
-  // Wired activeDate navigation handlers
-  const handlePrevDate = () => {
-    const newDate = new Date(activeDate);
-    newDate.setDate(newDate.getDate() - 1);
-    setActiveDate(newDate);
-  };
-
-  const handleNextDate = () => {
-    const newDate = new Date(activeDate);
-    newDate.setDate(newDate.getDate() + 1);
-    setActiveDate(newDate);
-  };
-
-  const handleTodayDate = () => {
-    setActiveDate(new Date(2026, 4, 24));
-  };
-
-  const getBranchCode = (branchId: string): string => {
-    if (branchId.length > 5) {
-      const parts = branchId.split('-');
-      const lastPart = parts[parts.length - 1];
-      return lastPart.charAt(lastPart.length - 3);
-    }
-    return branchId.replace('b', '');
-  };
-
-  const getFloorLevel = (floorId: string): number => {
-    if (floorId.includes('-')) {
-      const parts = floorId.split('-');
-      const lastPart = parts[parts.length - 1];
-      return parseInt(lastPart.charAt(lastPart.length - 1)) || 1;
-    }
-    const floor = floors.find(f => f.id === floorId);
-    return floor ? (floor.level || 1) : 1;
-  };
-
-  const getRoomId = (label: string): string => {
-    const branchCode = getBranchCode(selectedBranchId);
-    const roomIndexMap: Record<string, string> = {
-      // Level 1
-      'boardroom': '01',
-      'podcast': '02',
-      'classroom': '03',
-      'lobby_washroom': '04',
-      'lobby_lounge': '05',
-      // Level 2
-      'exec_boardroom': '06',
-      'vip_lounge': '07',
-      'suites_washroom': '08',
-      // Level 3
-      'maker_lab': '09',
-      'pitch_arena': '10',
-      'tech_washroom': '11',
-      'tech_lounge': '12',
-      // Level 4
-      'grand_levine_boardroom': '13',
-      'work_collab_studio_f4': '14',
-      'grand_reception_f4': '15',
-      'zen_wellness_f4': '16',
-      'garden_passage_f4': '17',
-      'exec_washroom': '18'
-    };
-    const idx = roomIndexMap[label];
-    if (idx) {
-      return `00000000-0000-0000-0000-000000000${branchCode}${idx}`;
-    }
-    return label;
-  };
-
-  const getOfficeId = (label: string): string => {
-    const branchCode = getBranchCode(selectedBranchId);
-    const officeIndexMap: Record<string, string> = {
-      // Level 1
-      'office_1': '0108',
-      // Level 2
-      's201': '0201',
-      's202': '0202',
-      's203': '0203',
-      's204': '0204',
-      's205': '0205',
-      's206': '0206',
-      's207': '0207',
-      // Level 3
-      's305': '0305',
-      's306': '0306',
-      // Level 4
-      'premium_office_1': '0407',
-      'premium_focus_office_2': '0408'
-    };
-    const suffix = officeIndexMap[label];
-    if (suffix) {
-      return `00000000-0000-0000-0000-0000000${branchCode}${suffix}`;
-    }
-    return label;
-  };
-
-  // Dynamic helper to map floor ID to layout type: 'lobby' (Layout 1), 'suites' (Layout 2), 'tech' (Layout 3)
-  const getFloorLayoutType = (floorId: string): 'lobby' | 'suites' | 'tech' | 'executive' => {
-    const level = getFloorLevel(floorId);
-    if (level === 2) return 'suites';
-    if (level === 3) return 'tech';
-    if (level === 4) return 'executive';
-    return 'lobby';
-  };
-
-  // Get active seats list depending on selectedFloorId
-  const getActiveFloorSeats = (): Seat[] => {
-    const storeSeats = seats.filter(s => s.floor_id === selectedFloorId);
-    if (storeSeats.length > 0) {
-      return storeSeats;
-    }
-
-    const branchCode = getBranchCode(selectedBranchId);
-    const level = getFloorLevel(selectedFloorId);
-
-    if (level === 2) {
-      return [
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0201`, floor_id: selectedFloorId, name: 'Suite 201', status: 'occupied', pos_x: 15.0, pos_y: 25.0, type: 'premium_suite', hourly_rate: 80, occupant_name: 'Diana Prince' },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0202`, floor_id: selectedFloorId, name: 'Suite 202', status: 'available', pos_x: 40.0, pos_y: 25.0, type: 'premium_suite', hourly_rate: 80 },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0203`, floor_id: selectedFloorId, name: 'Suite 203', status: 'occupied', pos_x: 65.0, pos_y: 25.0, type: 'premium_suite', hourly_rate: 85, occupant_name: 'Stark Industries' },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0204`, floor_id: selectedFloorId, name: 'Suite 204 (Classroom)', status: 'available', pos_x: 85.0, pos_y: 25.0, type: 'premium_suite', hourly_rate: 90 },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0205`, floor_id: selectedFloorId, name: 'Desk C1', status: 'available', pos_x: 25.0, pos_y: 70.0, type: 'hotdesk', hourly_rate: 30 },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0206`, floor_id: selectedFloorId, name: 'Desk C2', status: 'occupied', pos_x: 50.0, pos_y: 70.0, type: 'dedicated', hourly_rate: 30, occupant_name: 'Marcus Aurelius' },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0207`, floor_id: selectedFloorId, name: 'Desk C3', status: 'available', pos_x: 75.0, pos_y: 70.0, type: 'dedicated', hourly_rate: 30 }
-      ];
-    }
-    if (level === 3) {
-      return [
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0301`, floor_id: selectedFloorId, name: 'Desk A1', status: 'occupied', pos_x: 18.0, pos_y: 25.0, type: 'hotdesk', hourly_rate: 18, occupant_name: 'Alex Rivera' },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0302`, floor_id: selectedFloorId, name: 'Desk A2', status: 'available', pos_x: 38.0, pos_y: 25.0, type: 'hotdesk', hourly_rate: 18 },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0303`, floor_id: selectedFloorId, name: 'Desk A3', status: 'occupied', pos_x: 58.0, pos_y: 25.0, type: 'dedicated', hourly_rate: 18, occupant_name: 'Jessica Alba' },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0304`, floor_id: selectedFloorId, name: 'Desk A4', status: 'available', pos_x: 78.0, pos_y: 25.0, type: 'dedicated', hourly_rate: 18 },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0305`, floor_id: selectedFloorId, name: 'Bay Studio A', status: 'occupied', pos_x: 25.0, pos_y: 65.0, type: 'premium_suite', hourly_rate: 75, occupant_name: 'Y-Combinator Inc.' },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0306`, floor_id: selectedFloorId, name: 'Bay Studio B', status: 'available', pos_x: 65.0, pos_y: 65.0, type: 'premium_suite', hourly_rate: 75 }
-      ];
-    }
-    if (level === 4) {
-      return [
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0401`, floor_id: selectedFloorId, name: 'Desk A1', status: 'available', pos_x: 42.5, pos_y: 75.0, type: 'hotdesk', hourly_rate: 18 },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0402`, floor_id: selectedFloorId, name: 'Desk A2', status: 'available', pos_x: 47.5, pos_y: 75.0, type: 'hotdesk', hourly_rate: 18 },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0403`, floor_id: selectedFloorId, name: 'Desk A3', status: 'available', pos_x: 52.5, pos_y: 75.0, type: 'hotdesk', hourly_rate: 18 },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0404`, floor_id: selectedFloorId, name: 'Desk A4', status: 'available', pos_x: 57.5, pos_y: 75.0, type: 'hotdesk', hourly_rate: 18 },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0405`, floor_id: selectedFloorId, name: 'Desk A', status: 'available', pos_x: 71.5, pos_y: 83.6, type: 'dedicated', hourly_rate: 25 },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0406`, floor_id: selectedFloorId, name: 'Desk B', status: 'available', pos_x: 78.5, pos_y: 83.6, type: 'dedicated', hourly_rate: 25 },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0407`, floor_id: selectedFloorId, name: 'Premium Office 1', status: 'available', pos_x: 49.0, pos_y: 5.0, type: 'premium_suite', hourly_rate: 90 },
-        { id: `00000000-0000-0000-0000-0000000${branchCode}0408`, floor_id: selectedFloorId, name: 'Premium Focus Office 2', status: 'available', pos_x: 60.0, pos_y: 5.0, type: 'premium_suite', hourly_rate: 90 }
-      ];
-    }
-    // Default Level 1
-    return [
-      { id: `00000000-0000-0000-0000-0000000${branchCode}0101`, floor_id: selectedFloorId, name: 'Desk A1', status: 'available', pos_x: 44.1, pos_y: 17.3, type: 'hotdesk', hourly_rate: 15 },
-      { id: `00000000-0000-0000-0000-0000000${branchCode}0102`, floor_id: selectedFloorId, name: 'Desk A2', status: 'occupied', pos_x: 51.7, pos_y: 17.3, type: 'hotdesk', hourly_rate: 15, occupant_name: 'Sarah Jenkins' },
-      { id: `00000000-0000-0000-0000-0000000${branchCode}0103`, floor_id: selectedFloorId, name: 'Desk A3', status: 'available', pos_x: 44.1, pos_y: 38.5, type: 'hotdesk', hourly_rate: 15 },
-      { id: `00000000-0000-0000-0000-0000000${branchCode}0104`, floor_id: selectedFloorId, name: 'Desk A4', status: 'occupied', pos_x: 51.7, pos_y: 38.5, type: 'hotdesk', hourly_rate: 15, occupant_name: 'Michael Chang' },
-      { id: `00000000-0000-0000-0000-0000000${branchCode}0105`, floor_id: selectedFloorId, name: 'Desk B1', status: 'occupied', pos_x: 40.5, pos_y: 83.6, type: 'dedicated', hourly_rate: 25, occupant_name: 'Diana Prince' },
-      { id: `00000000-0000-0000-0000-0000000${branchCode}0106`, floor_id: selectedFloorId, name: 'Desk B2', status: 'available', pos_x: 51.5, pos_y: 83.6, type: 'dedicated', hourly_rate: 25 },
-      { id: `00000000-0000-0000-0000-0000000${branchCode}0107`, floor_id: selectedFloorId, name: 'Lounge Node', status: 'available', pos_x: 64.1, pos_y: 83.6, type: 'dedicated', hourly_rate: 20 },
-      { id: `00000000-0000-0000-0000-0000000${branchCode}0108`, floor_id: selectedFloorId, name: 'Premium Office', status: 'occupied', pos_x: 12.0, pos_y: 30.5, type: 'premium_suite', hourly_rate: 120, occupant_name: 'Stark Industries' }
     ];
-  };
+    return baseRooms;
+  }, [selectedBranchId]);
 
-  const currentFloorSeats = getActiveFloorSeats();
-
-  // Filter seats based on dynamic panel settings
-  const filteredSeats = currentFloorSeats.filter(seat => {
-    const matchesType = selectedDeskType === 'all' || 
-      (selectedDeskType === 'hotdesk' && seat.type === 'hotdesk') ||
-      (selectedDeskType === 'dedicated' && seat.type === 'dedicated');
-
-    let matchesAvailability = true;
-    if (selectedAvailability === 'available') {
-      matchesAvailability = seat.status === 'available';
-    } else if (selectedAvailability === 'selected') {
-      matchesAvailability = seat.id === selectedSeatId;
+  // Synchronize dynamic seats & rooms with the store so bookings work seamlessly
+  useEffect(() => {
+    if (!selectedFloorId) return;
+    
+    // 1. Check and register seats if they don't exist in store
+    const currentSeats = seats.filter(s => s.floor_id === selectedFloorId);
+    
+    // Seat counts depend on active branch:
+    // b1: 26 hotdesks, 30 dedicated
+    // b2: 24 hotdesks, 20 dedicated
+    // b3: 24 hotdesks, 40 dedicated
+    let hotdeskCount = 26;
+    let dedicatedCount = 30;
+    if (selectedBranchId === 'b2') {
+      hotdeskCount = 24;
+      dedicatedCount = 20;
+    } else if (selectedBranchId === 'b3') {
+      hotdeskCount = 24;
+      dedicatedCount = 40;
     }
 
-    const matchesSearch = seat.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          (seat.occupant_name && seat.occupant_name.toLowerCase().includes(searchQuery.toLowerCase()));
+    const expectedSeatIds = [
+      ...Array.from({ length: hotdeskCount }, (_, i) => `seat-hotdesk-${selectedFloorId}-${i}`),
+      ...Array.from({ length: dedicatedCount }, (_, i) => `seat-dedicated-${selectedFloorId}-${i}`)
+    ];
+    const missingSeatsExist = expectedSeatIds.some(id => !seats.some(s => s.id === id));
+    
+    if (missingSeatsExist) {
+      const newSeats: Seat[] = [];
+      // Register default hotdesks
+      for (let i = 0; i < hotdeskCount; i++) {
+        newSeats.push({
+          id: `seat-hotdesk-${selectedFloorId}-${i}`,
+          floor_id: selectedFloorId,
+          name: `H-${String(i + 1).padStart(2, '0')}`,
+          status: i % 5 === 0 ? 'occupied' : 'available',
+          type: 'hotdesk',
+          hourly_rate: 10.0,
+          pos_x: 0,
+          pos_y: 0,
+          occupant_name: i % 5 === 0 ? ['Alice Smith', 'Bob Jones', 'Charlie Brown'][i % 3] : undefined
+        });
+      }
+      // Register default dedicated desks
+      for (let i = 0; i < dedicatedCount; i++) {
+        newSeats.push({
+          id: `seat-dedicated-${selectedFloorId}-${i}`,
+          floor_id: selectedFloorId,
+          name: `D-${String(i + 1).padStart(2, '0')}`,
+          status: i % 4 === 0 ? 'occupied' : 'available',
+          type: 'dedicated',
+          hourly_rate: 15.0,
+          pos_x: 0,
+          pos_y: 0,
+          occupant_name: i % 4 === 0 ? ['Diana Prince', 'Elon M.', 'Sarah Jenkins'][i % 3] : undefined
+        });
+      }
+      
+      // Zustand atomic batch state update ensuring complete uniqueness (idempotent check)
+      useCoworkingStore.setState(state => {
+        const uniqueNewSeats = newSeats.filter(ns => !state.seats.some(s => s.id === ns.id));
+        return {
+          seats: [...state.seats, ...uniqueNewSeats]
+        };
+      });
+    }
+    
+    // 2. Check and register rooms inside state.meetingRooms
+    const newRooms: any[] = [];
+    floorRooms.forEach(room => {
+      const exists = meetingRooms.some(r => r.id === room.id);
+      if (!exists) {
+        newRooms.push({
+          id: room.id,
+          branch_id: selectedBranchId,
+          name: room.name,
+          capacity: room.capacity,
+          amenities: room.amenities,
+          hourly_rate: room.type === 'office' ? 40 : room.type === 'boardroom' ? 75 : room.type === 'conference' ? 35 : 15
+        });
+      }
+    });
 
-    return matchesType && matchesAvailability && matchesSearch;
-  });
+    if (newRooms.length > 0) {
+      useCoworkingStore.setState(state => {
+        const uniqueNewRooms = newRooms.filter(nr => !state.meetingRooms.some(r => r.id === nr.id));
+        return {
+          meetingRooms: [...state.meetingRooms, ...uniqueNewRooms]
+        };
+      });
+    }
 
-  // Dynamic selector to fetch lists based on the selected floor / branch
-  const getActiveRoomsList = () => {
-    if (getFloorLayoutType(selectedFloorId) === 'suites') return roomsSuitesList;
-    if (getFloorLayoutType(selectedFloorId) === 'tech') return roomsTechList;
-    if (getFloorLayoutType(selectedFloorId) === 'executive') return roomsExecList;
-    return roomsLobbyList;
+    // 3. Pre-populate sample occupied room bookings if roomBookings is empty
+    const checkAndBook = async () => {
+      const now = Date.now();
+      const hasCustomBookings = roomBookings.some(rb => rb.room_id.startsWith('room-'));
+      if (!hasCustomBookings) {
+        await bookRoom(
+          'room-p1', 
+          '00000000-0000-0000-0000-000000000902', 
+          'Michael Chang', 
+          new Date(now - 1.5 * 60 * 60 * 1000).toISOString(), 
+          new Date(now + 2.5 * 60 * 60 * 1000).toISOString()
+        );
+        await bookRoom(
+          'room-boardroom', 
+          '00000000-0000-0000-0000-000000000904', 
+          'Marcus Aurelius', 
+          new Date(now - 45 * 60 * 1000).toISOString(), 
+          new Date(now + 1.25 * 60 * 60 * 1000).toISOString()
+        );
+      }
+    };
+    checkAndBook();
+  }, [selectedFloorId, selectedBranchId]);
+
+  // If selectedFloorId is not on the active branch, fix selected floor
+  useEffect(() => {
+    const relevantFloors = floors.filter(f => f.branch_id === selectedBranchId);
+    if (relevantFloors.length > 0 && !relevantFloors.some(f => f.id === selectedFloorId)) {
+      setSelectedFloorId(relevantFloors[0].id);
+    }
+    // Clean up selections
+    setSelectedSeat(null);
+    setSelectedRoom(null);
+  }, [selectedBranchId, floors, selectedFloorId, setSelectedFloorId]);
+
+  // Prefill Customer Name in the Booking form
+  useEffect(() => {
+    if (currentRole === 'customer' && currentUser) {
+      setClientNameInput(currentUser.name);
+    } else {
+      setClientNameInput('');
+    }
+  }, [currentRole, currentUser, selectedSeat]);
+
+  // Filter seats on the current floor, deduplicating by ID as an absolute safety measure
+  const floorSeats = useMemo(() => {
+    const rawFloorSeats = seats.filter(s => s.floor_id === selectedFloorId);
+    
+    // Deduplicate by ID
+    const uniqueSeatsMap = new Map<string, Seat>();
+    rawFloorSeats.forEach(s => {
+      if (!uniqueSeatsMap.has(s.id)) {
+        uniqueSeatsMap.set(s.id, s);
+      }
+    });
+    
+    const seatsArray = Array.from(uniqueSeatsMap.values());
+    const mappedSeats: any[] = [];
+    
+    let hotdeskIdx = 0;
+    let dedicatedIdx = 0;
+    let premiumIdx = 0;
+    
+    seatsArray.forEach(s => {
+      let coords;
+      if (s.type === 'hotdesk') {
+        coords = getSeatCoordinates('hotdesk', hotdeskIdx++, selectedBranchId);
+      } else if (s.type === 'dedicated') {
+        coords = getSeatCoordinates('dedicated', dedicatedIdx++, selectedBranchId);
+      } else {
+        coords = getSeatCoordinates('premium_suite', premiumIdx++, selectedBranchId);
+        // Filter out seats that map to Suite P4 (officeIdx === 3, i.e., index % 4 === 3)
+        if ((premiumIdx - 1) % 4 === 3) {
+          return; // skip Suite P4 seats
+        }
+      }
+      mappedSeats.push({
+        ...s,
+        pos_x: coords.x,
+        pos_y: coords.y
+      });
+    });
+    
+    return mappedSeats;
+  }, [seats, selectedFloorId, selectedBranchId]);
+
+  // Search and Category filter logic
+  const filteredSeats = useMemo(() => {
+    return floorSeats.filter(seat => {
+      const matchSearch = searchQuery === '' || 
+        seat.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (seat.occupant_name && seat.occupant_name.toLowerCase().includes(searchQuery.toLowerCase()));
+      
+      const matchType = filterType === 'all' || 
+        (filterType === 'hotdesk' && seat.type === 'hotdesk') ||
+        (filterType === 'dedicated' && seat.type === 'dedicated') ||
+        (filterType === 'office' && seat.type === 'premium_suite');
+
+      return matchSearch && matchType;
+    });
+  }, [floorSeats, searchQuery, filterType]);
+
+  const filteredRooms = useMemo(() => {
+    return floorRooms.filter(room => {
+      const matchSearch = searchQuery === '' || 
+        room.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        room.description.toLowerCase().includes(searchQuery.toLowerCase());
+      
+      const matchType = filterType === 'all' || 
+        (filterType === 'meeting' && (room.type === 'boardroom' || room.type === 'conference')) ||
+        (filterType === 'office' && room.type === 'office');
+
+      return matchSearch && matchType;
+    });
+  }, [floorRooms, searchQuery, filterType]);
+
+  // Quick stats counts
+  const stats = useMemo(() => {
+    const total = floorSeats.length;
+    const occupied = floorSeats.filter(s => s.status === 'occupied').length;
+    const reserved = floorSeats.filter(s => s.status === 'reserved').length;
+    const available = floorSeats.filter(s => s.status === 'available').length;
+    return { total, occupied, reserved, available };
+  }, [floorSeats]);
+
+  // Book seat action simulator
+  const handleBookSeat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSeat || !clientNameInput.trim()) return;
+
+    setActionLoading(true);
+    try {
+      // Set to occupied using our store's fully integrated bookSeat
+      const success = await bookSeat(
+        selectedSeat.id,
+        clientNameInput.trim(),
+        selectedSeat.type,
+        parseInt(durationInput)
+      );
+
+      if (success) {
+        // Find updated seat in seats array
+        const updated = seats.find(s => s.id === selectedSeat.id);
+        if (updated) {
+          const coords = getSeatCoordinates(updated.type, floorSeats.findIndex(fs => fs.id === updated.id), selectedBranchId);
+          setSelectedSeat({
+            ...updated,
+            pos_x: coords.x,
+            pos_y: coords.y
+          });
+        }
+        setBookingSuccess(true);
+        setClientNameInput('');
+        setTimeout(() => setBookingSuccess(false), 3000);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setActionLoading(false);
+    }
   };
 
-  const getActiveOfficesList = () => {
-    if (getFloorLayoutType(selectedFloorId) === 'suites') return officesSuitesList;
-    if (getFloorLayoutType(selectedFloorId) === 'tech') return officesTechList;
-    if (getFloorLayoutType(selectedFloorId) === 'executive') return officesExecList;
-    return officesLobbyList;
-  };
-
-  const activeRooms = getActiveRoomsList();
-  const activeOffices = getActiveOfficesList();
-
-  // Unified selected entity details provider
-  const getSelectedItemDetails = () => {
-    if (!selectedSeatId) return null;
-    
-    const seat = currentFloorSeats.find(s => s.id === selectedSeatId);
-    if (seat) return { ...seat, entityType: 'seat' as const };
-    
-    const room = activeRooms.find(r => r.id === selectedSeatId);
-    if (room) return { ...room, entityType: 'room' as const };
-    
-    const office = activeOffices.find(o => o.id === selectedSeatId);
-    if (office) return { ...office, entityType: 'office' as const };
-    
-    return null;
-  };
-
-  const selectedItem = getSelectedItemDetails();
-
-  // Shading configurations matching uploaded images dynamically
-  const getRoomOverlayProps = (roomId: string) => {
-    const resolvedId = roomId.includes('-') ? roomId : (getRoomId(roomId) || getOfficeId(roomId));
-    const isSelected = selectedSeatId === resolvedId;
-    
-    // Always keep boundaries invisible visually to respect image limits
-    let fill = 'none';
-    let stroke = 'none';
-    let textColor = isSelected ? 'text-indigo-650 font-black' : 'text-slate-700 hover:text-indigo-500';
-    let bgOpacity = 0;
-    let strokeWidth = 0;
-
-    return { fill, stroke, textColor, bgOpacity, strokeWidth };
-  };
-
-  const handleSeatClick = (id: string) => {
-    const resolvedId = id.includes('-') ? id : (getOfficeId(id) || getRoomId(id));
-    setSelectedSeatId(resolvedId === selectedSeatId ? null : resolvedId);
-  };
-
-  const handleBookingSubmit = async () => {
-    if (!selectedSeatId || !selectedItem) return;
-
-    if (selectedItem.status !== 'available') {
-      toast.error('This resource is already occupied or assigned.');
+  // Release/vacate seat simulator
+  const handleVacateSeat = async (seatId: string) => {
+    if (currentRole === 'customer') {
+      toast.error('Customers are not authorized to vacate or release workstation seats.');
       return;
     }
+    setActionLoading(true);
+    try {
+      const success = await modifySeatState(seatId, {
+        status: 'available',
+        occupant_name: undefined
+      });
 
-    setIsSubmitLoading(true);
-
-    if (selectedItem.entityType === 'seat') {
-      const success = await bookSeat(selectedSeatId, bookingUser, selectedItem.type || 'hotdesk', 8);
-      setIsSubmitLoading(false);
       if (success) {
-        toast.success(`Desk ${selectedItem.name} booked successfully for ${bookingUser}!`, {
-          icon: <Sparkles className="w-5 h-5 text-emerald-500" />
-        });
-        setSelectedSeatId(null);
-      } else {
-        toast.error('Booking failed.');
+        const updated = seats.find(s => s.id === seatId);
+        if (updated) {
+          const coords = getSeatCoordinates(updated.type, floorSeats.findIndex(fs => fs.id === updated.id), selectedBranchId);
+          setSelectedSeat({
+            ...updated,
+            pos_x: coords.x,
+            pos_y: coords.y
+          });
+        }
       }
-    } else if (selectedItem.entityType === 'room') {
-      const dateStr = activeDate.toISOString().split('T')[0];
-      const startTimeISO = `${dateStr}T${bookingTime}:00Z`;
-      const endTimeISO = `${dateStr}T${endTime}:00Z`;
-      
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // Book Room action simulator
+  const handleBookRoom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (currentRole === 'customer') {
+      toast.error('Action Restricted', {
+        description: 'Room booking is restricted to administrative staff.'
+      });
+      return;
+    }
+    if (!selectedRoom || !clientNameInput.trim()) return;
+
+    setActionLoading(true);
+    try {
+      const now = Date.now();
       const success = await bookRoom(
-        selectedSeatId,
-        '00000000-0000-0000-0000-000000000901', // Sarah Jenkins
-        bookingUser,
-        startTimeISO,
-        endTimeISO
+        selectedRoom.id,
+        'u_client_' + Math.random().toString(36).substr(2, 5),
+        clientNameInput.trim(),
+        new Date(now).toISOString(),
+        new Date(now + parseInt(durationInput) * 60 * 60 * 1000).toISOString()
       );
-      setIsSubmitLoading(false);
+
       if (success) {
-        toast.success(`Meeting Room ${selectedItem.name} booked successfully for ${bookingUser}!`, {
-          icon: <Sparkles className="w-5 h-5 text-emerald-500" />
-        });
-        setSelectedSeatId(null);
-      } else {
-        toast.error('Booking failed.');
+        setBookingSuccess(true);
+        setClientNameInput('');
+        setTimeout(() => setBookingSuccess(false), 3000);
       }
-    } else if (selectedItem.entityType === 'office') {
-      const success = await bookSeat(selectedSeatId, bookingUser, 'premium_suite', 8);
-      setIsSubmitLoading(false);
-      if (success) {
-        toast.success(`Private Office ${selectedItem.name} assigned successfully to ${bookingUser}!`, {
-          icon: <Sparkles className="w-5 h-5 text-emerald-500" />
-        });
-        setSelectedSeatId(null);
-      } else {
-        toast.error('Office assignment failed.');
-      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setActionLoading(false);
     }
   };
 
-  const handleCheckoutSubmit = async () => {
-    if (!selectedSeatId || !selectedItem) return;
-
-    setIsSubmitLoading(true);
-
-    if (selectedItem.entityType === 'seat') {
-      const success = await cancelSeatBooking(selectedSeatId);
-      setIsSubmitLoading(false);
-      if (success) {
-        toast.success(`Seat ${selectedItem.name} is now available.`);
-        setSelectedSeatId(null);
-      } else {
-        toast.error('Failed to release seat.');
-      }
-    } else if (selectedItem.entityType === 'room') {
-      const success = await cancelRoomBooking(selectedSeatId);
-      setIsSubmitLoading(false);
-      if (success) {
-        toast.success(`Meeting Room ${selectedItem.name} released successfully.`);
-        setSelectedSeatId(null);
-      } else {
-        toast.error('Failed to release room.');
-      }
-    } else if (selectedItem.entityType === 'office') {
-      const success = await cancelSeatBooking(selectedSeatId);
-      setIsSubmitLoading(false);
-      if (success) {
-        toast.success(`Private Office ${selectedItem.name} is now available.`);
-        setSelectedSeatId(null);
-      } else {
-        toast.error('Failed to release office.');
-      }
+  // Cancel Room booking action simulator
+  const handleCancelRoomBooking = async (roomId: string) => {
+    if (currentRole === 'customer') {
+      toast.error('Access Denied', {
+        description: 'Customers are not authorized to release meeting room reservations.'
+      });
+      return;
+    }
+    setActionLoading(true);
+    try {
+      await cancelRoomBooking(roomId);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setActionLoading(false);
     }
   };
-
-  // Compute utilization stats dynamically depending on selected floor
-  const getDynamicStats = () => {
-    const totalSeats = currentFloorSeats.length;
-    const occupiedDesks = currentFloorSeats.filter(s => s.status === 'occupied' || s.status === 'reserved').length;
-    const totalRooms = activeRooms.length;
-    const availableRooms = activeRooms.filter(r => r.status === 'available').length;
-    const totalOffices = activeOffices.length;
-    const availableOffices = activeOffices.filter(o => o.status === 'available').length;
-
-    return { totalSeats, occupiedDesks, totalRooms, availableRooms, totalOffices, availableOffices };
-  };
-
-  const { totalSeats, occupiedDesks, totalRooms, availableRooms, totalOffices, availableOffices } = getDynamicStats();
 
   return (
-    <div className="flex-grow flex flex-col h-full overflow-hidden bg-slate-50">
-      
-      {/* Visual Page Header */}
-      <Header title="Floor & Seat Availability Management" />
-
-      {/* Subtitle branch location indicator */}
-      <div className="px-6 py-2 bg-white border-b border-slate-200 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-4 select-none">
-        <div className="flex items-center gap-2">
-          <Layers className="w-4 h-4 text-indigo-650 animate-pulse" />
-          <span className="font-semibold text-slate-700">{branchFloors.find(f => f.id === selectedFloorId)?.name || 'Ground Floor'}</span>
-          <span className="text-slate-300">•</span>
-          <span>Branch: {selectedBranch?.name || 'Austin Downtown'}</span>
-          <span className="text-slate-300">•</span>
-          <span className="hidden sm:inline">Address: {selectedBranch?.address || '701 Brazos St, Austin, TX 78701'}</span>
+    <div className="flex-1 flex flex-col min-w-0 bg-slate-50 overflow-y-auto">
+      {/* Top Header Controls */}
+      <header className="flex-none bg-white border-b border-slate-200 py-4 px-6 md:px-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-indigo-650 text-xs font-bold uppercase tracking-wider">
+            <Compass className="w-4 h-4 animate-spin-slow" />
+            <span>Multi-Branch Interactive Blueprint</span>
+          </div>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-800 mt-1">Floor Map Hub</h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Real-time visualization of work-desks, suites, and common areas.
+          </p>
         </div>
-        
-        {/* Dynamic Interactive View Switcher matching all 4 inspiration screens */}
-        <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 self-end">
-          {(['desks', 'rooms', 'offices', 'occupancy'] as const).map((view) => (
-            <button
-              key={view}
-              onClick={() => {
-                setActiveView(view);
-                setSelectedSeatId(null);
-              }}
-              className={cn(
-                "px-3 py-1 text-[11px] font-bold rounded-md transition-all uppercase tracking-wider cursor-pointer",
-                activeView === view
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-500 hover:text-slate-800"
-              )}
+
+        {/* Branch & Floor Selectors */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-col">
+            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1">Branch</label>
+            <select
+              value={selectedBranchId}
+              onChange={(e) => setSelectedBranchId(e.target.value)}
+              className="px-3 py-2 rounded-lg border border-slate-200 text-sm bg-slate-50 hover:bg-slate-100 text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer min-w-[170px]"
             >
-              {view}
-            </button>
-          ))}
+              {branches.map(b => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col">
+            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-1">Floor Level</label>
+            <select
+              value={selectedFloorId}
+              onChange={(e) => setSelectedFloorId(e.target.value)}
+              className="px-3 py-2 rounded-lg border border-slate-200 text-sm bg-slate-50 hover:bg-slate-100 text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer min-w-[160px]"
+            >
+              {branchFloors.map(f => (
+                <option key={f.id} value={f.id}>{f.name} (Lvl {f.level})</option>
+              ))}
+            </select>
+          </div>
         </div>
-      </div>
-      
-      <main className="flex-grow flex-1 overflow-y-auto p-6 space-y-6">
-        <div className="space-y-4">
-          <Card className="bg-white border-slate-200 shadow-sm overflow-hidden">
-            <CardHeader className="pb-3 border-b border-slate-100 flex flex-row flex-wrap items-center justify-between gap-4">
-              <div>
-                <CardTitle className="text-xl font-extrabold text-slate-900 capitalize flex items-center gap-2">
-                  <span className="w-2.5 h-6 rounded bg-indigo-600 inline-block" />
-                  {activeView} ({getFloorLayoutType(selectedFloorId) === 'suites' ? 'Suites Layout' : getFloorLayoutType(selectedFloorId) === 'tech' ? 'Hacker Hub' : 'Lobby Layout'})
-                </CardTitle>
-                <CardDescription className="text-xs text-slate-500 font-medium">
-                  {activeView === 'desks' && 'Manage and book individual open-space desk seats and dedicated booths.'}
-                  {activeView === 'rooms' && 'Book large boardrooms, classrooms, and creative studios in real time.'}
-                  {activeView === 'offices' && 'Manage client onboarding and contract status of premium private suites.'}
-                  {activeView === 'occupancy' && 'Live workspace heatmap and occupancy utilization analytics.'}
-                </CardDescription>
-              </div>
-              
-              <div className="flex flex-wrap items-center gap-2">
-                {/* Date Controls */}
-                <div className="flex items-center bg-slate-105 px-2 py-0.5 rounded-lg border border-slate-200 gap-1.5 h-7.5 select-none text-[11px] font-bold text-slate-700">
-                  <button onClick={handlePrevDate} className="p-0.5 text-slate-500 hover:text-slate-800 hover:bg-slate-200 rounded cursor-pointer">
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
-                  <button onClick={handleTodayDate} className="hover:text-indigo-650 transition-colors cursor-pointer">Today</button>
-                  <button onClick={handleNextDate} className="p-0.5 text-slate-500 hover:text-slate-800 hover:bg-slate-200 rounded cursor-pointer">
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                {/* Selected Date */}
-                <div className="bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 rounded-lg border border-slate-200 flex items-center gap-1.5 h-7.5 select-none">
-                  <span>{activeDate.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '.')}</span>
-                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                </div>
-                {/* Seat Controls */}
-                {(activeView === 'desks' || activeView === 'offices') && (
-                  <div className="flex items-center bg-slate-100 px-1 rounded-lg border border-slate-200 h-7.5 text-xs text-slate-700 font-bold select-none">
-                    <span className="px-2">{seatCount} seat</span>
-                    <button onClick={() => setSeatCount(c => Math.max(1, c - 1))} className="p-1 hover:bg-slate-200 rounded cursor-pointer"><Minus className="w-3 h-3" /></button>
-                    <span className="text-slate-350">|</span>
-                    <button onClick={() => setSeatCount(c => c + 1)} className="p-1 hover:bg-slate-200 rounded cursor-pointer"><Plus className="w-3 h-3" /></button>
-                  </div>
-                )}
-                <span className="bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 rounded-lg border border-slate-200 select-none">
-                  {branchFloors.find(f => f.id === selectedFloorId)?.name || 'Ground Floor'}
-                </span>
-              </div>
-            </CardHeader>
-            <CardContent className="p-6 flex flex-col justify-center bg-slate-50/50">
-              <div className="w-full max-w-[850px] aspect-[85/52] border-2 border-slate-300 bg-white rounded-xl relative shadow-md self-center overflow-hidden">
-                <svg viewBox="0 0 850 520" className="w-full h-full select-none">
-                  <defs>
-                    <pattern id="blueprintGrid" width="30" height="30" patternUnits="userSpaceOnUse">
-                      <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#f1f5f9" strokeWidth="0.8" />
-                      <circle cx="30" cy="30" r="0.8" fill="#e2e8f0" />
-                    </pattern>
-                    
-                    {/* Shadow filter for realistic CAD depth */}
-                    <filter id="deskShadow" x="-20%" y="-20%" width="140%" height="140%">
-                      <feDropShadow dx="0" dy="1.5" stdDeviation="2" floodColor="#94a3b8" floodOpacity="0.25" />
-                    </filter>
-                  </defs>
+      </header>
 
-                  {/* Grid base */}
-                  <rect width="100%" height="100%" fill="url(#blueprintGrid)" />
+      {/* Stats Counter Row */}
+      <section className="bg-white border-b border-slate-200 py-3 px-6 md:px-8 grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="flex items-center gap-3.5 border-r border-slate-100 py-1">
+          <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
+            <Layers className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-[10px] text-slate-450 uppercase font-bold tracking-wider">Total Seats</p>
+            <p className="text-lg font-extrabold text-slate-700">{stats.total}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3.5 md:border-r border-slate-100 py-1">
+          <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600 shrink-0">
+            <CheckCircle className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-[10px] text-emerald-600 uppercase font-bold tracking-wider">Available</p>
+            <p className="text-lg font-extrabold text-emerald-700">{stats.available}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3.5 border-r border-slate-100 py-1">
+          <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-650 shrink-0">
+            <Activity className="w-5 h-5 animate-pulse" />
+          </div>
+          <div>
+            <p className="text-[10px] text-indigo-650 uppercase font-bold tracking-wider">Occupied</p>
+            <p className="text-lg font-extrabold text-indigo-700">{stats.occupied}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3.5 py-1">
+          <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center text-amber-600 shrink-0">
+            <Calendar className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-[10px] text-amber-600 uppercase font-bold tracking-wider">Reserved</p>
+            <p className="text-lg font-extrabold text-amber-700">{stats.reserved}</p>
+          </div>
+        </div>
+      </section>
 
-                  {/* Architectural Floor Plan Blueprint Image Background */}
-                  <image
-                    href={getFloorLayoutImageUrl(floorLevel)}
-                    x="0"
-                    y="0"
-                    width="850"
-                    height="520"
-                    opacity="0.92"
-                  />
+      {/* Main Feature Layout Grid */}
+      <div className="flex-1 flex flex-col xl:flex-row min-w-0">
+        
+        {/* Left Side: Map Visual Canvas */}
+        <div className="flex-1 p-6 md:p-8 flex flex-col min-w-0">
+          
+          {/* Map Filters & Search bar */}
+          <div className="bg-white p-3.5 rounded-xl border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 shadow-sm">
+            
+            {/* Filter Buttons */}
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { id: 'all', label: 'All Spaces' },
+                { id: 'hotdesk', label: 'Hotdesks' },
+                { id: 'dedicated', label: 'Dedicated Desks' },
+                { id: 'office', label: 'Private Offices' },
+                { id: 'meeting', label: 'Meeting Rooms' }
+              ].map(btn => (
+                <button
+                  key={btn.id}
+                  onClick={() => setFilterType(btn.id)}
+                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    filterType === btn.id 
+                      ? 'bg-indigo-600 text-white shadow-sm' 
+                      : 'bg-slate-50 text-slate-650 hover:bg-slate-100 hover:text-slate-800'
+                  }`}
+                >
+                  {btn.label}
+                </button>
+              ))}
+            </div>
 
-                  {/* =======================================================
-                      LAYOUT DISPATCHER: RENDERS DISTINCT WALLS & OVERLAYS
-                      ======================================================= */}
+            {/* Live Search */}
+            <div className="relative md:max-w-xs w-full">
+              <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                <Search className="w-4 h-4" />
+              </span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search desks, rooms, tenants..."
+                className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-slate-50 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-600"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
 
-                  {getFloorLayoutType(selectedFloorId) === 'suites' ? (
-                    // ==========================================
-                    // LAYOUT 2: PREMIUM SUITES & EXECUTIVE ROOMS
-                    // ==========================================
-                    <>
-                      {/* Corridors / Walkway Areas Layout 2 */}
-                      <g opacity="0.8" display="none">
-                        <rect x="200" y="180" width="440" height="100" fill="#f8fafc" stroke="#cbd5e1" strokeDasharray="3,3" strokeWidth="1" />
-                        <text x="420" y="235" className="font-sans font-bold text-[7.5px] uppercase tracking-[0.25em] fill-slate-350 pointer-events-none select-none text-center" textAnchor="middle">
-                          Suite Executive Gallery Walkway
-                        </text>
-                      </g>
+          {/* Interactive SVG Blueprint Container */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 md:p-6 overflow-x-auto flex justify-center items-center relative select-none">
+            <svg 
+              viewBox="0 0 850 520" 
+              className="w-full max-w-[850px] aspect-[850/520] text-slate-650"
+            >
+              <defs>
+                {/* Subtle blueprint floor grid pattern */}
+                <pattern id="floorGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#f1f5f9" strokeWidth="1" />
+                </pattern>
+                
+                {/* Soft drop shadow for interactive elements */}
+                <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
+                  <feDropShadow dx="0" dy="1.5" stdDeviation="2.5" floodColor="#1e293b" floodOpacity="0.08" />
+                </filter>
+              </defs>
 
-                      {/* Executive Restrooms Suite [NEW] */}
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('suites_washroom'); }} className="cursor-pointer">
-                        <rect x="30" y="180" width="120" height="100" fill={getRoomOverlayProps('suites_washroom').fill} fillOpacity={getRoomOverlayProps('suites_washroom').bgOpacity} stroke={getRoomOverlayProps('suites_washroom').stroke} strokeWidth={getRoomOverlayProps('suites_washroom').strokeWidth} />
-                        <text x="90" y="235" className={cn("font-sans font-extrabold text-[8px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer", selectedSeatId === 'suites_washroom' ? "fill-indigo-600 font-black text-[9px]" : "fill-slate-700 hover:fill-indigo-500")} textAnchor="middle">Executive WC</text>
-                        {/* Toilet symbols */}
-                        <rect x="40" y="195" width="16" height="8" rx="1" fill="none" stroke="#94a3b8" strokeWidth="1" />
-                        <ellipse cx="48" cy="209" rx="7" ry="8" fill="none" stroke="#94a3b8" strokeWidth="1" />
-                        <rect x="100" y="195" width="16" height="8" rx="1" fill="none" stroke="#94a3b8" strokeWidth="1" />
-                        <ellipse cx="108" cy="209" rx="7" ry="8" fill="none" stroke="#94a3b8" strokeWidth="1" />
-                      </g>
+              {/* Background Grid Mesh */}
+              <rect width="850" height="520" fill="url(#floorGrid)" rx="16" />
 
-                      {/* Main Elevator Entrance Indicator [NEW] */}
-                      <g opacity="0.9" transform="translate(10, 200)" display="none">
-                        <circle cx="15" cy="15" r="10" fill="#e0f2fe" stroke="#0369a1" strokeWidth="1" />
-                        <path d="M 10 15 L 20 15 M 17 11 L 21 15 L 17 19" fill="none" stroke="#0369a1" strokeWidth="1.5" />
-                        <text x="32" y="19" className="font-sans font-black text-[7px] fill-indigo-955 uppercase tracking-widest">Level 2 Elevator Entry</text>
-                      </g>
+              {/* DEDICATED WALKWAY TRACK (Starts from far-left Entrance, branches to all rooms) */}
+              <g id="dedicatedWalkway" className="pointer-events-none">
+                {/* Entrance Walkway start */}
+                <line x1="50" y1="260" x2="180" y2="260" stroke="#818cf8" strokeWidth="26" strokeOpacity="0.07" strokeLinecap="round" />
+                <line x1="50" y1="260" x2="180" y2="260" stroke="#818cf8" strokeWidth="1.5" strokeDasharray="4,4" strokeOpacity="0.4" />
+                
+                {/* Main Horizontal Spine */}
+                <line x1="180" y1="230" x2="620" y2="230" stroke="#818cf8" strokeWidth="26" strokeOpacity="0.07" strokeLinecap="round" />
+                <line x1="180" y1="230" x2="620" y2="230" stroke="#818cf8" strokeWidth="1.5" strokeDasharray="4,4" strokeOpacity="0.4" />
 
-                      {/* Top & Bottom Exterior Glazing Windows [NEW] */}
-                      <g opacity="0.8" display="none">
-                        <rect x="80" y="17" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="260" y="17" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="480" y="17" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="660" y="17" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
+                {/* Left Branch - Up (To Top Lounge / Hotdesks) */}
+                <line x1="210" y1="230" x2="210" y2="70" stroke="#818cf8" strokeWidth="20" strokeOpacity="0.07" />
+                <line x1="210" y1="230" x2="210" y2="70" stroke="#818cf8" strokeWidth="1.5" strokeDasharray="4,4" strokeOpacity="0.4" />
+
+                {/* Left Branch - Down (To Dedicated Desks) */}
+                <line x1="210" y1="230" x2="210" y2="450" stroke="#818cf8" strokeWidth="20" strokeOpacity="0.07" />
+                <line x1="210" y1="230" x2="210" y2="450" stroke="#818cf8" strokeWidth="1.5" strokeDasharray="4,4" strokeOpacity="0.4" />
+
+                {/* Center Branch - Up (To Cafe) */}
+                <line x1="400" y1="230" x2="400" y2="70" stroke="#818cf8" strokeWidth="20" strokeOpacity="0.07" />
+                <line x1="400" y1="230" x2="400" y2="70" stroke="#818cf8" strokeWidth="1.5" strokeDasharray="4,4" strokeOpacity="0.4" />
+
+                {/* Center Branch - Down (To Washrooms & Lounge 2) */}
+                <line x1="400" y1="230" x2="400" y2="450" stroke="#818cf8" strokeWidth="20" strokeOpacity="0.07" />
+                <line x1="400" y1="230" x2="400" y2="450" stroke="#818cf8" strokeWidth="1.5" strokeDasharray="4,4" strokeOpacity="0.4" />
+
+                {/* Right Branch - Up/Down (Offices Foyer) */}
+                <line x1="605" y1="70" x2="605" y2="450" stroke="#818cf8" strokeWidth="20" strokeOpacity="0.07" />
+                <line x1="605" y1="70" x2="605" y2="450" stroke="#818cf8" strokeWidth="1.5" strokeDasharray="4,4" strokeOpacity="0.4" />
+                
+                {/* Walkway Compass Arrow Indicators */}
+                <path d="M 80 260 L 90 256 L 90 264 Z M 300 230 L 310 226 L 310 234 Z M 210 150 L 206 140 L 214 140 Z M 605 350 L 601 360 L 609 360 Z" fill="#6366f1" opacity="0.3" />
+              </g>
+
+              {/* INDIVIDUAL ROOM BOUNDARIES & SOLID BACKGROUNDS */}
+              <g id="architecturalPartitions">
+                {floorRooms.map(room => {
+                  const isSelected = selectedRoom?.id === room.id;
+                  const isOccupied = roomBookings.some(rb => rb.room_id === room.id && rb.status === 'active');
+                  
+                  // Compute dynamic highlight colors
+                  let roomColor = "fill-slate-50 hover:fill-slate-100/70";
+                  if (isOccupied) {
+                    roomColor = "fill-rose-100/30 hover:fill-rose-200/40 stroke-rose-400";
+                  } else {
+                    if (room.type === 'office') roomColor = "fill-indigo-50/20 hover:fill-indigo-50/40";
+                    if (room.type === 'boardroom' || room.type === 'conference') roomColor = "fill-violet-50/20 hover:fill-violet-50/40";
+                    if (room.type === 'lounge') roomColor = "fill-amber-50/20 hover:fill-amber-50/40";
+                    if (room.type === 'cafe') roomColor = "fill-rose-50/20 hover:fill-rose-50/40";
+                    if (room.type === 'washrooms' && room.id === 'room-washrooms') roomColor = "fill-slate-100/50 hover:fill-slate-100/70";
+                    if (room.id === 'room-print-hub') roomColor = "fill-slate-800 hover:fill-slate-700 stroke-slate-900";
+                    if (room.type === 'reception') roomColor = "fill-teal-50/20 hover:fill-teal-50/40";
+                  }
+
+                  return (
+                    <g 
+                      key={room.id}
+                      onClick={() => {
+                        setSelectedSeat(null);
+                        setSelectedRoom(room);
+                      }}
+                      className="cursor-pointer"
+                    >
+                      {/* Opaque Room Base backdrop */}
+                      <rect 
+                        x={room.x} 
+                        y={room.y} 
+                        width={room.w} 
+                        height={room.h} 
+                        className={`${roomColor} transition-colors duration-150`}
+                        stroke={isOccupied ? "#ef4444" : "#475569"} 
+                        strokeWidth={isSelected ? "2.5" : "1.5"}
+                        strokeDasharray={room.type === 'office' || room.type === 'boardroom' ? "" : "3,1"}
+                        rx="4"
+                      />
+
+                      {/* Highlight Ring for Selection */}
+                      {isSelected && (
+                        <rect 
+                          x={room.x - 2} 
+                          y={room.y - 2} 
+                          width={room.w + 4} 
+                          height={room.h + 4} 
+                          fill="none" 
+                          stroke="#6366f1" 
+                          strokeWidth="2" 
+                          rx="6"
+                          opacity="0.8"
+                        />
+                      )}
+
+                      {/* Live "IN USE" tag overlay */}
+                      {isOccupied && (
+                        <g className="pointer-events-none">
+                          <rect 
+                            x={room.x + 4} 
+                            y={room.y + 4} 
+                            width="28" 
+                            height="8" 
+                            fill="#ef4444" 
+                            rx="1.5" 
+                          />
+                          <text 
+                            x={room.x + 18} 
+                            y={room.y + 10.5} 
+                            textAnchor="middle" 
+                            className="text-[5px] font-black fill-white"
+                          >
+                            IN USE
+                          </text>
+                        </g>
+                      )}
+
+                      {/* Text Labels inside rooms */}
+                      {(() => {
+                        const nameParts = (room.shortName || room.name).split(' ');
+                        const isDarkRoom = room.id === 'room-print-hub';
+                        const textClass = isDarkRoom 
+                          ? "text-[7px] font-bold uppercase tracking-wider fill-slate-100 select-none pointer-events-none"
+                          : "text-[7px] font-bold uppercase tracking-wider fill-slate-700 select-none pointer-events-none";
+                        const textClassSingle = isDarkRoom 
+                          ? "text-[7.5px] font-bold uppercase tracking-wider fill-slate-100 select-none pointer-events-none"
+                          : "text-[7.5px] font-bold uppercase tracking-wider fill-slate-700 select-none pointer-events-none";
+                        const subtextClass = isDarkRoom
+                          ? "text-[5.5px] font-medium fill-slate-300"
+                          : "text-[5.5px] font-medium fill-slate-400";
+
+                        return nameParts.length > 1 ? (
+                          <text 
+                            x={room.x + room.w / 2} 
+                            y={room.y + room.h / 2 - 4} 
+                            textAnchor="middle" 
+                            className={textClass}
+                          >
+                            <tspan x={room.x + room.w / 2} dy="0">{nameParts[0]}</tspan>
+                            <tspan x={room.x + room.w / 2} dy="8.5">{nameParts[1]}</tspan>
+                            <tspan x={room.x + room.w / 2} dy="8.5" className={subtextClass}>Cap: {room.capacity}</tspan>
+                          </text>
+                        ) : (
+                          <text 
+                            x={room.x + room.w / 2} 
+                            y={room.y + room.h / 2 - 1.5} 
+                            textAnchor="middle" 
+                            className={textClassSingle}
+                          >
+                            <tspan x={room.x + room.w / 2} dy="0">{nameParts[0]}</tspan>
+                            <tspan x={room.x + room.w / 2} dy="8.5" className={subtextClass}>Cap: {room.capacity}</tspan>
+                          </text>
+                        );
+                      })()}
+                    </g>
+                  );
+                })}
+              </g>
+
+              {/* DEDICATED ARCHITECTURAL FURNITURE DETAILS */}
+              <g id="architecturalFurniture" className="pointer-events-none" opacity="0.7">
+                {(() => {
+                  if (selectedBranchId === 'b2') {
+                    // Wayne Foyer furniture (Lounge top-center, Cafe top-left)
+                    return (
+                      <>
+                        {/* Lounge centered in Alfred Social Club (x: 420, y: 60, w: 160, h: 140) -> Center at cx: 500, cy: 130 */}
+                        <circle cx="500" cy="130" r="15" fill="none" stroke="#cbd5e1" strokeWidth="2.5" />
+                        <path d="M 470 130 A 30 30 0 0 1 530 130" fill="none" stroke="#94a3b8" strokeWidth="3" />
+                        <circle cx="500" cy="130" r="4" fill="#e2e8f0" />
+
+                        {/* Cafe centered in Wayne Manor Dining (x: 50, y: 60, w: 130, h: 140) */}
+                        <rect x="65" y="80" width="10" height="80" fill="#f1f5f9" stroke="#cbd5e1" strokeWidth="1" rx="1" />
+                        <circle cx="85" cy="95" r="3" fill="#94a3b8" />
+                        <circle cx="85" cy="115" r="3" fill="#94a3b8" />
+                        <circle cx="85" cy="135" r="3" fill="#94a3b8" />
+                        <circle cx="85" cy="155" r="3" fill="#94a3b8" />
+                      </>
+                    );
+                  } else if (selectedBranchId === 'b3') {
+                    // Al-Kindi Hub furniture (Lounge top-left cx:115 cy:120, Cafe top-center cx:455 cy:85/100/115/130)
+                    return (
+                      <>
+                        {/* Lounge centered in Montmartre Art Café (x: 50, y: 60, w: 130, h: 120) */}
+                        <circle cx="115" cy="120" r="15" fill="none" stroke="#cbd5e1" strokeWidth="2.5" />
+                        <path d="M 85 120 A 30 30 0 0 1 145 120" fill="none" stroke="#94a3b8" strokeWidth="3" />
+                        <circle cx="115" cy="120" r="4" fill="#e2e8f0" />
+
+                        {/* Cafe centered in Rive Gauche Café (x: 420, y: 60, w: 160, h: 120) */}
+                        <rect x="435" y="75" width="10" height="70" fill="#f1f5f9" stroke="#cbd5e1" strokeWidth="1" rx="1" />
+                        <circle cx="455" cy="85" r="3" fill="#94a3b8" />
+                        <circle cx="455" cy="100" r="3" fill="#94a3b8" />
+                        <circle cx="455" cy="115" r="3" fill="#94a3b8" />
+                        <circle cx="455" cy="130" r="3" fill="#94a3b8" />
+                      </>
+                    );
+                  } else {
+                    // Stark Tower classic furniture (Lounge top-left cx:115 cy:130, Cafe top-center cx:455 cy:95/115/135/155)
+                    return (
+                      <>
+                        <circle cx="115" cy="130" r="15" fill="none" stroke="#cbd5e1" strokeWidth="2.5" />
+                        <path d="M 85 130 A 30 30 0 0 1 145 130" fill="none" stroke="#94a3b8" strokeWidth="3" />
+                        <circle cx="115" cy="130" r="4" fill="#e2e8f0" />
+
+                        <rect x="435" y="80" width="10" height="80" fill="#f1f5f9" stroke="#cbd5e1" strokeWidth="1" rx="1" />
+                        <circle cx="455" cy="95" r="3" fill="#94a3b8" />
+                        <circle cx="455" cy="115" r="3" fill="#94a3b8" />
+                        <circle cx="455" cy="135" r="3" fill="#94a3b8" />
+                        <circle cx="455" cy="155" r="3" fill="#94a3b8" />
+                      </>
+                    );
+                  }
+                })()}
+
+                {/* Quiet Pods (bottom-left) and Print Hub (bottom-center next to Washrooms) */}
+                <g stroke="#cbd5e1" strokeWidth="1" fill="none">
+                  <rect x="65" y="340" width="20" height="20" rx="2" />
+                  <rect x="135" y="340" width="20" height="20" rx="2" />
+                  <rect x="65" y="410" width="20" height="20" rx="2" />
+                  <rect x="135" y="410" width="20" height="20" rx="2" />
+                  {/* Stools inside pods */}
+                  <circle cx="75" cy="350" r="4" fill="#f1f5f9" />
+                  <circle cx="145" cy="350" r="4" fill="#f1f5f9" />
+                  <circle cx="75" cy="420" r="4" fill="#f1f5f9" />
+                  <circle cx="145" cy="420" r="4" fill="#f1f5f9" />
+                </g>
+
+                {/* Print Hub copiers & paper trays */}
+                <g stroke="#94a3b8" strokeWidth="1" fill="none">
+                  <rect x="520" y={selectedBranchId === 'b3' ? 415 : 420} width="16" height="12" fill="#f1f5f9" rx="1.5" />
+                  <rect x="524" y={selectedBranchId === 'b3' ? 411 : 416} width="8" height="4" fill="#cbd5e1" />
+                  <rect x="544" y={selectedBranchId === 'b3' ? 415 : 420} width="16" height="12" fill="#f1f5f9" rx="1.5" />
+                  <rect x="548" y={selectedBranchId === 'b3' ? 411 : 416} width="8" height="4" fill="#cbd5e1" />
+                </g>
+              </g>
+
+              {/* WALL DIVIDERS & CORRIDORS SWINGS */}
+              <g id="architecturalWalls" className="pointer-events-none">
+                {/* Thick Exterior Perimeter Wall */}
+                <rect x="50" y="60" width="770" height="400" fill="none" stroke="#334155" strokeWidth="3" rx="8" />
+
+                {/* Main Entrance Green Double Glass Doors */}
+                <line x1="50" y1="240" x2="35" y2="225" stroke="#10b981" strokeWidth="2.5" />
+                <line x1="50" y1="280" x2="35" y2="295" stroke="#10b981" strokeWidth="2.5" />
+                <path d="M 35 225 A 21.2 21.2 0 0 1 50 240 M 35 295 A 21.2 21.2 0 0 0 50 280" fill="none" stroke="#10b981" strokeWidth="1" strokeDasharray="2,2" />
+
+                {/* Restrooms entry swing */}
+                <path d="M 430 320 A 12 12 0 0 1 442 332" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
+
+                {/* Quiet Pods door swing */}
+                <path d="M 180 370 A 15 15 0 0 1 165 355" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
+
+                {(() => {
+                  if (selectedBranchId === 'b2') {
+                    // Wayne Foyer Layout Walls and Doors
+                    return (
+                      <>
+                        {/* Left Room separators */}
+                        <line x1="50" y1="200" x2="180" y2="200" stroke="#334155" strokeWidth="2" />
+                        <line x1="50" y1="320" x2="180" y2="320" stroke="#334155" strokeWidth="2" />
                         
-                        <rect x="80" y="497" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="260" y="497" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="480" y="497" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="660" y="497" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                      </g>
+                        {/* Right side wall bounds of left column */}
+                        <line x1="180" y1="60" x2="180" y2="200" stroke="#334155" strokeWidth="2" />
+                        <line x1="180" y1="320" x2="180" y2="460" stroke="#334155" strokeWidth="2" />
 
-                      {/* Suite Overlays */}
-                      <g onClick={() => { handleSeatClick('s201'); }} className="cursor-pointer">
-                        <rect x="60" y="20" width="140" height="160" rx="4" fill={getRoomOverlayProps('s201').fill} fillOpacity={getRoomOverlayProps('s201').bgOpacity} stroke={getRoomOverlayProps('s201').stroke} strokeWidth={getRoomOverlayProps('s201').strokeWidth} />
-                        <text x="130" y="38" className={cn("font-sans font-extrabold text-[8px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer", selectedSeatId === 's201' ? "fill-indigo-600 font-black text-[9px]" : "fill-slate-700 hover:fill-indigo-500")} textAnchor="middle">Suite 201</text>
-                      </g>
-                      <g onClick={() => { handleSeatClick('s202'); }} className="cursor-pointer">
-                        <rect x="240" y="20" width="140" height="160" rx="4" fill={getRoomOverlayProps('s202').fill} fillOpacity={getRoomOverlayProps('s202').bgOpacity} stroke={getRoomOverlayProps('s202').stroke} strokeWidth={getRoomOverlayProps('s202').strokeWidth} />
-                        <text x="310" y="38" className={cn("font-sans font-extrabold text-[8px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer", selectedSeatId === 's201' ? "fill-indigo-600 font-black text-[9px]" : "fill-slate-700 hover:fill-indigo-500")} textAnchor="middle">Suite 202</text>
-                      </g>
-                      <g onClick={() => { handleSeatClick('s203'); }} className="cursor-pointer">
-                        <rect x="460" y="20" width="140" height="160" rx="4" fill={getRoomOverlayProps('s203').fill} fillOpacity={getRoomOverlayProps('s203').bgOpacity} stroke={getRoomOverlayProps('s203').stroke} strokeWidth={getRoomOverlayProps('s203').strokeWidth} />
-                        <text x="530" y="38" className={cn("font-sans font-extrabold text-[8px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer", selectedSeatId === 's201' ? "fill-indigo-600 font-black text-[9px]" : "fill-slate-700 hover:fill-indigo-500")} textAnchor="middle">Suite 203</text>
-                      </g>
-                      <g onClick={() => { handleSeatClick('s204'); }} className="cursor-pointer">
-                        <rect x="640" y="20" width="140" height="160" rx="4" fill={getRoomOverlayProps('s204').fill} fillOpacity={getRoomOverlayProps('s204').bgOpacity} stroke={getRoomOverlayProps('s204').stroke} strokeWidth={getRoomOverlayProps('s204').strokeWidth} />
-                        <text x="710" y="38" className={cn("font-sans font-extrabold text-[8px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer", selectedSeatId === 's201' ? "fill-indigo-600 font-black text-[9px]" : "fill-slate-700 hover:fill-indigo-500")} textAnchor="middle">Suite 204</text>
-                      </g>
-
-                      {/* Lower Suites */}
-                      <g onClick={() => { handleSeatClick('s205'); }} className="cursor-pointer">
-                        <rect x="140" y="280" width="140" height="160" rx="4" fill={getRoomOverlayProps('s205').fill} fillOpacity={getRoomOverlayProps('s205').bgOpacity} stroke={getRoomOverlayProps('s205').stroke} strokeWidth={getRoomOverlayProps('s205').strokeWidth} />
-                        <text x="210" y="298" className={cn("font-sans font-extrabold text-[8px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer", selectedSeatId === 's201' ? "fill-indigo-600 font-black text-[9px]" : "fill-slate-700 hover:fill-indigo-500")} textAnchor="middle">Suite C1</text>
-                      </g>
-                      <g onClick={() => { handleSeatClick('s206'); }} className="cursor-pointer">
-                        <rect x="360" y="280" width="140" height="160" rx="4" fill={getRoomOverlayProps('s206').fill} fillOpacity={getRoomOverlayProps('s206').bgOpacity} stroke={getRoomOverlayProps('s206').stroke} strokeWidth={getRoomOverlayProps('s206').strokeWidth} />
-                        <text x="430" y="298" className={cn("font-sans font-extrabold text-[8px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer", selectedSeatId === 's201' ? "fill-indigo-600 font-black text-[9px]" : "fill-slate-700 hover:fill-indigo-500")} textAnchor="middle">Suite C2</text>
-                      </g>
-                      <g onClick={() => { handleSeatClick('s207'); }} className="cursor-pointer">
-                        <rect x="580" y="280" width="140" height="160" rx="4" fill={getRoomOverlayProps('s207').fill} fillOpacity={getRoomOverlayProps('s207').bgOpacity} stroke={getRoomOverlayProps('s207').stroke} strokeWidth={getRoomOverlayProps('s207').strokeWidth} />
-                        <text x="650" y="298" className={cn("font-sans font-extrabold text-[8px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer", selectedSeatId === 's201' ? "fill-indigo-600 font-black text-[9px]" : "fill-slate-700 hover:fill-indigo-500")} textAnchor="middle">Suite C3</text>
-                      </g>
-
-                      {/* VIP Lounge (Center Shading) */}
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('vip_lounge'); }} className="cursor-pointer">
-                        <rect x="220" y="80" width="220" height="80" rx="4" fill={getRoomOverlayProps('vip_lounge').fill} fillOpacity={getRoomOverlayProps('vip_lounge').bgOpacity} stroke={getRoomOverlayProps('vip_lounge').stroke} strokeWidth={getRoomOverlayProps('vip_lounge').strokeWidth} />
-                        <text x="330" y="96" className="font-sans font-extrabold text-[8.5px] uppercase tracking-widest fill-slate-700 text-center" textAnchor="middle">VIP Lounge</text>
-                      </g>
-
-                      {/* Executive Boardroom (Center Bottom Shading) */}
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('exec_boardroom'); }} className="cursor-pointer">
-                        <rect x="360" y="320" width="220" height="120" rx="4" fill={getRoomOverlayProps('exec_boardroom').fill} fillOpacity={getRoomOverlayProps('exec_boardroom').bgOpacity} stroke={getRoomOverlayProps('exec_boardroom').stroke} strokeWidth={getRoomOverlayProps('exec_boardroom').strokeWidth} />
-                        <text x="470" y="336" className="font-sans font-extrabold text-[8.5px] uppercase tracking-widest fill-slate-700 text-center" textAnchor="middle">Executive Boardroom</text>
-                      </g>
-
-                      {/* Structural Concrete Walls Layout 2 */}
-                      <g display="none">
-                      <rect x="30" y="20" width="790" height="470" rx="6" fill="none" stroke="#1e293b" strokeWidth="4.5" />
-                      <line x1="200" y1="20" x2="200" y2="180" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="380" y1="20" x2="380" y2="180" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="460" y1="20" x2="460" y2="180" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="640" y1="20" x2="640" y2="180" stroke="#1e293b" strokeWidth="3.5" />
-
-                      <line x1="140" y1="280" x2="140" y2="440" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="280" y1="280" x2="280" y2="440" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="360" y1="280" x2="360" y2="440" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="500" y1="280" x2="500" y2="440" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="580" y1="280" x2="580" y2="440" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="720" y1="280" x2="720" y2="440" stroke="#1e293b" strokeWidth="3.5" />
-
-                      {/* Restroom separating partition wall [NEW] */}
-                      <line x1="150" y1="180" x2="150" y2="280" stroke="#1e293b" strokeWidth="3.5" />
-
-                      {/* Door swings Layout 2 */}
-                      <g opacity="0.8">
-                        <line x1="200" y1="140" x2="185" y2="140" stroke="#475569" strokeWidth="1.5" />
-                        <path d="M 200 140 A 15 15 0 0 0 185 125" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
+                        {/* Hotdesks / Dedicated Separations */}
+                        <line x1="180" y1="60" x2="180" y2="90" stroke="#334155" strokeWidth="2" />
                         
-                        <line x1="240" y1="140" x2="255" y2="140" stroke="#475569" strokeWidth="1.5" />
-                        <path d="M 240 140 A 15 15 0 0 1 255 125" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
-                        <line x1="460" y1="140" x2="445" y2="140" stroke="#475569" strokeWidth="1.5" />
-                        <path d="M 460 140 A 15 15 0 0 0 445 125" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
-                      </g>
-                      </g>
-                    </>
-                  ) : getFloorLayoutType(selectedFloorId) === 'executive' ? (
-                    // ==========================================
-                    // LAYOUT 4: EXECUTIVE HUB & PENTHOUSE
-                    // ==========================================
-                    <>
-                      {/* Clickable transparent hot spots mapping rooms exactly */}
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('grand_levine_boardroom'); }} className="cursor-pointer">
-                        <rect x="210" y="20" width="220" height="120" rx="4" fill="none" stroke="none" pointerEvents="all" />
-                        <text x="320" y="38" className={cn(
-                          "font-sans font-extrabold text-[8.5px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer",
-                          selectedSeatId === 'grand_levine_boardroom' ? "fill-indigo-600 font-black text-[9.5px]" : "fill-slate-700 hover:fill-indigo-500"
-                        )} textAnchor="middle">Grand Levine Boardroom</text>
-                      </g>
+                        {/* Center Column separators */}
+                        <line x1="420" y1="60" x2="420" y2="200" stroke="#334155" strokeWidth="2" />
 
-                      <g onClick={() => { setActiveView('offices'); handleSeatClick('premium_office_1'); }} className="cursor-pointer">
-                        <rect x="440" y="20" width="105" height="100" rx="4" fill="none" stroke="none" pointerEvents="all" />
-                        <text x="492" y="38" className={cn(
-                          "font-sans font-extrabold text-[8px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer",
-                          selectedSeatId === 'premium_office_1' ? "fill-indigo-600 font-black text-[9px]" : "fill-slate-700 hover:fill-indigo-500"
-                        )} textAnchor="middle">Premium Office 1</text>
-                      </g>
+                        {/* Washrooms & lounge foyer separators */}
+                        <line x1="420" y1="320" x2="420" y2="460" stroke="#334155" strokeWidth="2" />
+                        <line x1="580" y1="320" x2="580" y2="460" stroke="#334155" strokeWidth="2" />
+                        <line x1="420" y1="320" x2="580" y2="320" stroke="#334155" strokeWidth="2" />
+                        <line x1="500" y1="320" x2="500" y2="460" stroke="#334155" strokeWidth="2" />
+                        {/* Printing hub thin partition */}
+                        <line x1="500" y1="400" x2="580" y2="400" stroke="#334155" strokeWidth="1.5" strokeDasharray="3,1" />
 
-                      <g onClick={() => { setActiveView('offices'); handleSeatClick('premium_focus_office_2'); }} className="cursor-pointer">
-                        <rect x="550" y="20" width="105" height="100" rx="4" fill="none" stroke="none" pointerEvents="all" />
-                        <text x="602" y="38" className={cn(
-                          "font-sans font-extrabold text-[8px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer",
-                          selectedSeatId === 'premium_focus_office_2' ? "fill-indigo-600 font-black text-[9px]" : "fill-slate-700 hover:fill-indigo-500"
-                        )} textAnchor="middle">Premium Focus Office 2</text>
-                      </g>
-
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('work_collab_studio_f4'); }} className="cursor-pointer">
-                        <rect x="30" y="280" width="295" height="210" rx="4" fill="none" stroke="none" pointerEvents="all" />
-                        <text x="175" y="300" className={cn(
-                          "font-sans font-extrabold text-[8.5px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer",
-                          selectedSeatId === 'work_collab_studio_f4' ? "fill-indigo-600 font-black text-[9.5px]" : "fill-slate-700 hover:fill-indigo-500"
-                        )} textAnchor="middle">Work & Collaboration Studio</text>
-                      </g>
-
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('grand_reception_f4'); }} className="cursor-pointer">
-                        <rect x="30" y="140" width="330" height="140" rx="4" fill="none" stroke="none" pointerEvents="all" />
-                        <text x="195" y="155" className={cn(
-                          "font-sans font-extrabold text-[8.5px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer",
-                          selectedSeatId === 'grand_reception_f4' ? "fill-indigo-600 font-black text-[9.5px]" : "fill-slate-700 hover:fill-indigo-500"
-                        )} textAnchor="middle">Grand Reception Hall & Lounge</text>
-                      </g>
-
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('zen_wellness_f4'); }} className="cursor-pointer">
-                        <rect x="660" y="240" width="160" height="250" rx="4" fill="none" stroke="none" pointerEvents="all" />
-                        <text x="740" y="260" className={cn(
-                          "font-sans font-extrabold text-[9px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer",
-                          selectedSeatId === 'zen_wellness_f4' ? "fill-emerald-800 font-black text-[10px]" : "fill-emerald-800 hover:fill-emerald-600"
-                        )} textAnchor="middle">Zen Wellness Terrace & Relaxation</text>
-                      </g>
-
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('garden_passage_f4'); }} className="cursor-pointer">
-                        <rect x="380" y="140" width="280" height="140" rx="4" fill="none" stroke="none" pointerEvents="all" />
-                        <text x="520" y="155" className={cn(
-                          "font-sans font-extrabold text-[8.5px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer",
-                          selectedSeatId === 'garden_passage_f4' ? "fill-indigo-600 font-black text-[9.5px]" : "fill-slate-700 hover:fill-indigo-500"
-                        )} textAnchor="middle">Garden Passage</text>
-                      </g>
-
-                      {/* Executive Penthouse Washrooms & WC [NEW] */}
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('exec_washroom'); }} className="cursor-pointer">
-                        <rect x="660" y="140" width="160" height="100" fill={getRoomOverlayProps('exec_washroom').fill} fillOpacity={getRoomOverlayProps('exec_washroom').bgOpacity} stroke={getRoomOverlayProps('exec_washroom').stroke} strokeWidth={getRoomOverlayProps('exec_washroom').strokeWidth} pointerEvents="all" />
-                        <text x="740" y="160" className={cn("font-sans font-extrabold text-[8.5px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer", selectedSeatId === 'exec_washroom' ? "fill-indigo-600 font-black text-[9.5px]" : "fill-slate-700 hover:fill-indigo-500")} textAnchor="middle">Penthouse WC</text>
-                      </g>
-
-                      {/* Hidden decorative outlines for Layout 4 */}
-                      <g display="none">
-                        <rect x="30" y="20" width="790" height="470" rx="6" fill="none" stroke="#1e293b" strokeWidth="4.5" />
-                      </g>
-                    </>
-                  ) : getFloorLayoutType(selectedFloorId) === 'tech' ? (
-                    // ==========================================
-                    // LAYOUT 3: SV TECH & PODCAST CREATIVE HUB
-                    // ==========================================
-                    <>
-                      {/* Corridors / Walkway Areas Layout 3 */}
-                      <g opacity="0.8" display="none">
-                        <rect x="220" y="20" width="40" height="420" fill="#f8fafc" stroke="#cbd5e1" strokeDasharray="3,3" strokeWidth="1" />
-                        <rect x="220" y="240" width="480" height="60" fill="#f8fafc" stroke="#cbd5e1" strokeDasharray="3,3" strokeWidth="1" />
+                        {/* Right Column Separators */}
+                        <line x1="620" y1="60" x2="620" y2="200" stroke="#334155" strokeWidth="2" />
                         
-                        <text x="240" y="160" className="font-sans font-bold text-[7.5px] uppercase tracking-[0.25em] fill-slate-350 pointer-events-none select-none text-center" transform="rotate(-90 240 160)" textAnchor="middle">
-                          Tech Corridor Lane
-                        </text>
-                        <text x="460" y="275" className="font-sans font-bold text-[7.5px] uppercase tracking-[0.3em] fill-slate-350 pointer-events-none select-none text-center" textAnchor="middle">
-                          Collaborative Bench Walkway
-                        </text>
-                      </g>
-
-                      {/* Unisex Restroom Pods [NEW] */}
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('tech_washroom'); }} className="cursor-pointer">
-                        <rect x="30" y="180" width="120" height="100" fill={getRoomOverlayProps('tech_washroom').fill} fillOpacity={getRoomOverlayProps('tech_washroom').bgOpacity} stroke={getRoomOverlayProps('tech_washroom').stroke} strokeWidth={getRoomOverlayProps('tech_washroom').strokeWidth} />
-                        <text x="90" y="235" className={cn("font-sans font-extrabold text-[8px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer", selectedSeatId === 'tech_washroom' ? "fill-indigo-600 font-black text-[9px]" : "fill-slate-700 hover:fill-indigo-500")} textAnchor="middle">Unisex WC</text>
-                        {/* Toilet symbols */}
-                        <rect x="40" y="195" width="16" height="8" rx="1" fill="none" stroke="#94a3b8" strokeWidth="1" />
-                        <ellipse cx="48" cy="209" rx="7" ry="8" fill="none" stroke="#94a3b8" strokeWidth="1" />
-                        <rect x="100" y="195" width="16" height="8" rx="1" fill="none" stroke="#94a3b8" strokeWidth="1" />
-                        <ellipse cx="108" cy="209" rx="7" ry="8" fill="none" stroke="#94a3b8" strokeWidth="1" />
-                      </g>
-
-                      {/* Collaborative Lounge Bench [NEW] */}
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('tech_lounge'); }} className="cursor-pointer">
-                        <rect x="220" y="240" width="480" height="60" fill={getRoomOverlayProps('tech_lounge').fill} fillOpacity={getRoomOverlayProps('tech_lounge').bgOpacity} stroke={getRoomOverlayProps('tech_lounge').stroke} strokeWidth={getRoomOverlayProps('tech_lounge').strokeWidth} pointerEvents="all" />
-                        <text x="460" y="275" className={cn("font-sans font-bold text-[7.5px] uppercase tracking-[0.3em] text-center transition-all duration-200 cursor-pointer", selectedSeatId === 'tech_lounge' ? "fill-indigo-600 font-black text-[8.5px]" : "fill-slate-500 hover:fill-indigo-500")} textAnchor="middle">
-                          Collaborative Lounge Bench
-                        </text>
-                      </g>
-
-                      {/* Secure Tech Access Gate Entry [NEW] */}
-                      <g opacity="0.9" transform="translate(10, 200)" display="none">
-                        <circle cx="15" cy="15" r="10" fill="#e0f2fe" stroke="#0369a1" strokeWidth="1" />
-                        <path d="M 10 15 L 20 15 M 17 11 L 21 15 L 17 19" fill="none" stroke="#0369a1" strokeWidth="1.5" />
-                        <text x="32" y="19" className="font-sans font-black text-[7px] fill-indigo-955 uppercase tracking-widest">Secure Tech Access Gate</text>
-                      </g>
-
-                      {/* Top & Bottom Exterior Glazing Windows [NEW] */}
-                      <g opacity="0.8" display="none">
-                        <rect x="80" y="17" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="260" y="17" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="480" y="17" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="660" y="17" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
+                        {/* Boardroom left wall with physical door gap */}
+                        <line x1="620" y1="260" x2="620" y2="330" stroke="#334155" strokeWidth="2" />
+                        <line x1="620" y1="354" x2="620" y2="460" stroke="#334155" strokeWidth="2" />
                         
-                        <rect x="80" y="497" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="260" y="497" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="480" y="497" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="660" y="497" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                      </g>
-
-                      {/* Collaborative Hacking Open Space */}
-                      <g onClick={() => setActiveView('desks')} className="cursor-pointer">
-                        <rect x="280" y="20" width="420" height="210" rx="4" fill={getRoomOverlayProps('sv_hacking_zone').fill} fillOpacity={getRoomOverlayProps('sv_hacking_zone').bgOpacity} stroke={getRoomOverlayProps('sv_hacking_zone').stroke} strokeWidth={getRoomOverlayProps('sv_hacking_zone').strokeWidth} />
-                        <text x="490" y="38" className="font-sans font-extrabold text-[9px] uppercase tracking-widest fill-slate-800 text-center" textAnchor="middle">Collaborative Open Hacking Zone</text>
-                      </g>
-
-                      {/* Maker Lab */}
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('maker_lab'); }} className="cursor-pointer">
-                        <rect x="60" y="280" width="160" height="190" rx="4" fill={getRoomOverlayProps('maker_lab').fill} fillOpacity={getRoomOverlayProps('maker_lab').bgOpacity} stroke={getRoomOverlayProps('maker_lab').stroke} strokeWidth={getRoomOverlayProps('maker_lab').strokeWidth} />
-                        <text x="140" y="296" className="font-sans font-extrabold text-[8.5px] uppercase tracking-widest fill-slate-700 text-center" textAnchor="middle">Hardware Maker Lab</text>
-                      </g>
-
-                      {/* Pitch Arena */}
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('pitch_arena'); }} className="cursor-pointer">
-                        <rect x="520" y="280" width="180" height="190" rx="4" fill={getRoomOverlayProps('pitch_arena').fill} fillOpacity={getRoomOverlayProps('pitch_arena').bgOpacity} stroke={getRoomOverlayProps('pitch_arena').stroke} strokeWidth={getRoomOverlayProps('pitch_arena').strokeWidth} />
-                        <text x="610" y="296" className="font-sans font-extrabold text-[8.5px] uppercase tracking-widest fill-slate-700 text-center" textAnchor="middle">Pitch Event Arena</text>
-                      </g>
-
-                      {/* Bay Suite A */}
-                      <g onClick={() => { handleSeatClick('s305'); }} className="cursor-pointer">
-                        <rect x="280" y="280" width="100" height="140" rx="4" fill={getRoomOverlayProps('s305').fill} fillOpacity={getRoomOverlayProps('s305').bgOpacity} stroke={getRoomOverlayProps('s305').stroke} strokeWidth={getRoomOverlayProps('s305').strokeWidth} />
-                        <text x="330" y="296" className={cn("font-sans font-extrabold text-[8px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer", selectedSeatId === 's201' ? "fill-indigo-600 font-black text-[9px]" : "fill-slate-700 hover:fill-indigo-500")} textAnchor="middle">Bay Studio A</text>
-                      </g>
-
-                      {/* Bay Suite B */}
-                      <g onClick={() => { handleSeatClick('s306'); }} className="cursor-pointer">
-                        <rect x="400" y="280" width="100" height="140" rx="4" fill={getRoomOverlayProps('s306').fill} fillOpacity={getRoomOverlayProps('s306').bgOpacity} stroke={getRoomOverlayProps('s306').stroke} strokeWidth={getRoomOverlayProps('s306').strokeWidth} />
-                        <text x="450" y="296" className={cn("font-sans font-extrabold text-[8px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer", selectedSeatId === 's201' ? "fill-indigo-600 font-black text-[9px]" : "fill-slate-700 hover:fill-indigo-500")} textAnchor="middle">Bay Studio B</text>
-                      </g>
-
-                      {/* Structural Concrete Walls Layout 3 */}
-                      <g display="none">
-                      <rect x="30" y="20" width="790" height="470" rx="6" fill="none" stroke="#1e293b" strokeWidth="4.5" />
-                      <line x1="220" y1="20" x2="220" y2="440" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="280" y1="20" x2="280" y2="230" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="700" y1="20" x2="700" y2="230" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="280" y1="280" x2="700" y2="280" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="380" y1="280" x2="380" y2="420" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="500" y1="280" x2="500" y2="420" stroke="#1e293b" strokeWidth="3.5" />
-
-                      {/* Restroom separating partition wall [NEW] */}
-                      <line x1="150" y1="180" x2="150" y2="280" stroke="#1e293b" strokeWidth="3.5" />
-                      {/* Maker lab table blueprints */}
-                      <rect x="80" y="320" width="30" height="60" rx="2" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.5" />
-                      <circle cx="150" cy="350" r="14" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.5" />
-                      </g>
-                    </>
-                  ) : (
-                    // ==========================================
-                    // LAYOUT 1: LOBBY & OPEN SPACE (HYDERABAD DEFAULT)
-                    // ==========================================
-                    <>
-                      {/* Corridors / Walkway Areas Layout 1 */}
-                      <g opacity="0.8" display="none">
-                        {/* Vertical corridor */}
-                        <rect x="210" y="20" width="35" height="360" fill="#f8fafc" stroke="#cbd5e1" strokeDasharray="3,3" strokeWidth="1" />
-                        {/* Horizontal corridor */}
-                        <rect x="210" y="300" width="500" height="80" fill="#f8fafc" stroke="#cbd5e1" strokeDasharray="3,3" strokeWidth="1" />
+                        {/* Private Suites Partitions */}
+                        <line x1="680" y1="60" x2="680" y2="200" stroke="#334155" strokeWidth="1.5" />
+                        <line x1="720" y1="60" x2="720" y2="200" stroke="#334155" strokeWidth="1.5" />
+                        <line x1="780" y1="60" x2="780" y2="200" stroke="#334155" strokeWidth="1.5" />
                         
-                        {/* Walkway corridor labels */}
-                        <text x="228" y="180" className="font-sans font-bold text-[7.5px] uppercase tracking-[0.25em] fill-slate-350 pointer-events-none select-none text-center" transform="rotate(-90 228 180)" textAnchor="middle">
-                          Walkway Corridor
-                        </text>
-                        <text x="550" y="358" className="font-sans font-bold text-[8px] uppercase tracking-[0.3em] fill-slate-400 pointer-events-none select-none text-center font-bold" textAnchor="middle">
-                          Central Corridor Passage
-                        </text>
-                      </g>
+                        {/* Bottom wall of Private Suites P1 - P4 with door gaps */}
+                        <line x1="620" y1="200" x2="630" y2="200" stroke="#334155" strokeWidth="2" />
+                        <line x1="650" y1="200" x2="680" y2="200" stroke="#334155" strokeWidth="2" />
+                        <line x1="705" y1="200" x2="720" y2="200" stroke="#334155" strokeWidth="2" />
+                        <line x1="750" y1="200" x2="780" y2="200" stroke="#334155" strokeWidth="2" />
+                        <line x1="805" y1="200" x2="820" y2="200" stroke="#334155" strokeWidth="2" />
 
-                      {/* Main Lobby Entrance Gate Indicator [NEW] */}
-                      <g opacity="0.9" transform="translate(10, 200)" display="none">
-                        <circle cx="15" cy="15" r="10" fill="#e2fbf4" stroke="#059669" strokeWidth="1" />
-                        <path d="M 10 15 L 20 15 M 17 11 L 21 15 L 17 19" fill="none" stroke="#059669" strokeWidth="1.5" />
-                        <text x="32" y="19" className="font-sans font-black text-[7px] fill-emerald-700 uppercase tracking-widest">Main Lobby Entry</text>
-                      </g>
+                        {/* Conference Rooms left wall with physical door gaps */}
+                        <line x1="730" y1="260" x2="730" y2="298" stroke="#334155" strokeWidth="2" />
+                        <line x1="730" y1="322" x2="730" y2="398" stroke="#334155" strokeWidth="2" />
+                        <line x1="730" y1="422" x2="730" y2="460" stroke="#334155" strokeWidth="2" />
+                        <line x1="730" y1="360" x2="820" y2="360" stroke="#334155" strokeWidth="1.5" />
 
-                      {/* Top & Bottom Exterior Glazing Windows [NEW] */}
-                      <g opacity="0.8" display="none">
-                        <rect x="80" y="17" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="260" y="17" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="480" y="17" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="660" y="17" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
+                        {/* Top Cafe/Lounge door swings (Cafe is left, Lounge is right) */}
+                        <path d="M 160 200 A 15 15 0 0 0 175 185" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
+                        <path d="M 430 200 A 15 15 0 0 0 445 185" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
+
+                        {/* Suite P1 - P4 physical swinging doors & arcs */}
+                        <line x1="630" y1="200" x2="642" y2="188" stroke="#334155" strokeWidth="1.2" />
+                        <path d="M 650 200 A 20 20 0 0 0 630 180" fill="none" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2,2" />
                         
-                        <rect x="80" y="497" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="260" y="497" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="480" y="497" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                        <rect x="660" y="497" width="100" height="6" fill="#e0f2fe" stroke="#1e293b" strokeWidth="0.8" />
-                      </g>
-
-                      {/* Room & Office Overlays */}
-                      <g onClick={() => setActiveView('desks')} className="cursor-pointer">
-                        <rect x="340" y="20" width="135" height="280" rx="4" fill={getRoomOverlayProps('open_space').fill} fillOpacity={getRoomOverlayProps('open_space').bgOpacity} stroke={getRoomOverlayProps('open_space').stroke} strokeWidth={getRoomOverlayProps('open_space').strokeWidth} />
-                        <text x="407" y="36" className="font-sans font-extrabold text-[8px] uppercase tracking-widest fill-slate-500 opacity-90 pointer-events-none select-none text-center" textAnchor="middle">Open Space</text>
-                      </g>
-                      
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('boardroom'); }} className="cursor-pointer">
-                        <rect x="245" y="20" width="95" height="100" rx="4" fill={getRoomOverlayProps('boardroom').fill} fillOpacity={getRoomOverlayProps('boardroom').bgOpacity} stroke={getRoomOverlayProps('boardroom').stroke} strokeWidth={getRoomOverlayProps('boardroom').strokeWidth} />
-                        <text x="292" y="37" className="font-sans font-extrabold text-[8.5px] uppercase tracking-wider fill-slate-700 text-center font-bold" textAnchor="middle">Boardroom</text>
-                      </g>
-                      
-                      {/* Welcome Reception */}
-                      <g onClick={() => toast.info("Welcome Reception & Concierge Desk")} className="cursor-pointer">
-                        <rect x="140" y="20" width="70" height="210" rx="4" fill="none" stroke="none" pointerEvents="all" />
-                        <text x="175" y="125" className="font-sans font-extrabold text-[8px] uppercase tracking-wider fill-emerald-800 text-center font-bold" textAnchor="middle" transform="rotate(-90 175 125)">
-                          Welcome Reception
-                        </text>
-                        {/* Elegant reception desk capsule with green dot */}
-                        <rect x="165" y="95" width="20" height="60" rx="10" fill="#ffffff" stroke="#2dd4bf" strokeWidth="1.2" />
-                        <circle cx="175" cy="125" r="3.5" fill="#2dd4bf" />
-                      </g>
-
-                      {/* Work & Collaboration Studio */}
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('podcast'); }} className="cursor-pointer">
-                        <rect x="475" y="125" width="160" height="175" rx="4" fill={getRoomOverlayProps('podcast').fill} fillOpacity={getRoomOverlayProps('podcast').bgOpacity} stroke={getRoomOverlayProps('podcast').stroke} strokeWidth={getRoomOverlayProps('podcast').strokeWidth} />
-                        <text x="555" y="142" className="font-sans font-extrabold text-[8px] uppercase tracking-wider fill-slate-700 text-center font-bold" textAnchor="middle">Work & Collaboration Studio</text>
-                      </g>
-
-                      {/* Classroom */}
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('classroom'); }} className="cursor-pointer">
-                        <rect x="635" y="125" width="185" height="175" rx="4" fill={getRoomOverlayProps('classroom').fill} fillOpacity={getRoomOverlayProps('classroom').bgOpacity} stroke={getRoomOverlayProps('classroom').stroke} strokeWidth={getRoomOverlayProps('classroom').strokeWidth} />
-                        <text x="727" y="142" className="font-sans font-extrabold text-[9px] uppercase tracking-wider fill-slate-700 text-center font-bold" textAnchor="middle">Classroom</text>
-                      </g>
-
-                      {/* Premium Office */}
-                      <g onClick={() => { setActiveView('offices'); handleSeatClick('office_1'); }} className="cursor-pointer">
-                        <rect x="30" y="230" width="180" height="150" rx="4" fill={getRoomOverlayProps('office_1').fill} fillOpacity={getRoomOverlayProps('office_1').bgOpacity} stroke={getRoomOverlayProps('office_1').stroke} strokeWidth={getRoomOverlayProps('office_1').strokeWidth} />
-                        <text x="120" y="250" className="font-sans font-extrabold text-[9px] uppercase tracking-wider fill-slate-700 text-center font-bold" textAnchor="middle">Premium Office</text>
-                      </g>
-
-                      {/* Lobby Washrooms & WC [NEW] */}
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('lobby_washroom'); }} className="cursor-pointer">
-                        <rect x="215" y="235" width="90" height="60" rx="4" fill={getRoomOverlayProps('lobby_washroom').fill} fillOpacity={getRoomOverlayProps('lobby_washroom').bgOpacity} stroke={getRoomOverlayProps('lobby_washroom').stroke} strokeWidth={getRoomOverlayProps('lobby_washroom').strokeWidth} pointerEvents="all" />
-                        <text x="260" y="250" className={cn("font-sans font-extrabold text-[8px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer", selectedSeatId === 'lobby_washroom' ? "fill-indigo-600 font-black text-[9px]" : "fill-slate-700 hover:fill-indigo-500")} textAnchor="middle">Lobby WC</text>
-                      </g>
-
-                      {/* WorkSphere Café & Espresso Lounge */}
-                      <g onClick={() => { setActiveView('rooms'); handleSeatClick('lobby_lounge'); }} className="cursor-pointer">
-                        <rect x="30" y="380" width="330" height="110" rx="4" fill={getRoomOverlayProps('lobby_lounge').fill} fillOpacity={getRoomOverlayProps('lobby_lounge').bgOpacity} stroke={getRoomOverlayProps('lobby_lounge').stroke} strokeWidth={getRoomOverlayProps('lobby_lounge').strokeWidth} pointerEvents="all" />
-                        <text x="195" y="400" className={cn("font-sans font-extrabold text-[9.5px] uppercase tracking-wider text-center transition-all duration-200 cursor-pointer", selectedSeatId === 'lobby_lounge' ? "fill-indigo-600 font-black text-[10.5px]" : "fill-emerald-800 hover:fill-emerald-600")} textAnchor="middle">WorkSphere Café & Espresso Lounge</text>
-                      </g>
-
-                      {/* Dedicated Booth A */}
-                      <g onClick={() => handleSeatClick('ded_a')} className="cursor-pointer">
-                        <rect x="360" y="380" width="75" height="110" rx="4" fill={getRoomOverlayProps('dedicated_a').fill} fillOpacity={getRoomOverlayProps('dedicated_a').bgOpacity} stroke={getRoomOverlayProps('dedicated_a').stroke} strokeWidth={getRoomOverlayProps('dedicated_a').strokeWidth} />
-                      </g>
-                      {/* Dedicated Booth B */}
-                      <g onClick={() => handleSeatClick('ded_b')} className="cursor-pointer">
-                        <rect x="435" y="380" width="75" height="110" rx="4" fill={getRoomOverlayProps('dedicated_b').fill} fillOpacity={getRoomOverlayProps('dedicated_b').bgOpacity} stroke={getRoomOverlayProps('dedicated_b').stroke} strokeWidth={getRoomOverlayProps('dedicated_b').strokeWidth} />
-                      </g>
-
-                      <text x="435" y="396" className="font-sans font-extrabold text-[7.5px] uppercase tracking-wide fill-slate-750 pointer-events-none select-none text-center font-bold" textAnchor="middle">Dedicated Desks</text>
-
-                      {/* Lounge */}
-                      <g onClick={() => { setActiveView('desks'); handleSeatClick('lounge_node'); }} className="cursor-pointer">
-                        <rect x="510" y="380" width="70" height="110" rx="4" fill={getRoomOverlayProps('lounge').fill} fillOpacity={getRoomOverlayProps('lounge').bgOpacity} stroke={getRoomOverlayProps('lounge').stroke} strokeWidth={getRoomOverlayProps('lounge').strokeWidth} />
-                        <text x="545" y="400" className="font-sans font-extrabold text-[9px] uppercase tracking-wider fill-slate-700 text-center font-bold" textAnchor="middle">Lounge</text>
-                      </g>
-
-                      {/* Zen Wellness & Focus Terrace */}
-                      <g onClick={() => toast.info("Zen Wellness & Focus Terrace - Relax and Focus")} className="cursor-pointer">
-                        <rect x="580" y="380" width="240" height="110" rx="4" fill="none" stroke="none" pointerEvents="all" />
-                        <text x="700" y="400" className="font-sans font-extrabold text-[9.5px] uppercase tracking-wider fill-emerald-800 text-center font-bold" textAnchor="middle">Zen Wellness & Focus Terrace</text>
+                        <line x1="685" y1="200" x2="697" y2="188" stroke="#334155" strokeWidth="1.2" />
+                        <path d="M 705 200 A 20 20 0 0 0 685 180" fill="none" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2,2" />
                         
-{/* Ponds and armchair shapes hidden to let clean blueprint background show through */}
-                      </g>
+                        <line x1="730" y1="200" x2="742" y2="188" stroke="#334155" strokeWidth="1.2" />
+                        <path d="M 750 200 A 20 20 0 0 0 730 180" fill="none" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2,2" />
+                        
+                        <line x1="785" y1="200" x2="797" y2="188" stroke="#334155" strokeWidth="1.2" />
+                        <path d="M 805 200 A 20 20 0 0 0 785 180" fill="none" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2,2" />
 
-                      {/* Solid concrete outer walls */}
-                      <g display="none">
-                      <rect x="30" y="20" width="790" height="470" rx="6" fill="none" stroke="#1e293b" strokeWidth="4.5" />
-                      
-                      {/* Concrete inner walls dividers */}
-                      <line x1="210" y1="20" x2="210" y2="380" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="140" y1="20" x2="140" y2="230" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="30" y1="230" x2="210" y2="230" stroke="#1e293b" strokeWidth="3.5" />
-                      
-                      <line x1="245" y1="20" x2="245" y2="120" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="245" y1="120" x2="340" y2="120" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="340" y1="20" x2="340" y2="300" stroke="#1e293b" strokeWidth="3.5" />
-                      
-                      <line x1="210" y1="300" x2="820" y2="300" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="475" y1="125" x2="475" y2="300" stroke="#cbd5e1" strokeWidth="2" />
-                      <line x1="635" y1="125" x2="635" y2="300" stroke="#1e293b" strokeWidth="3.5" />
-                      
-                      <line x1="30" y1="380" x2="820" y2="380" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="360" y1="380" x2="360" y2="490" stroke="#1e293b" strokeWidth="3.5" />
-                      
-                      {/* Thick concrete separators between Dedicated Desks A and B */}
-                      <line x1="435" y1="380" x2="435" y2="490" stroke="#1e293b" strokeWidth="4.5" />
-                      <line x1="510" y1="380" x2="510" y2="490" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="580" y1="380" x2="580" y2="490" stroke="#1e293b" strokeWidth="3.5" />
-
-                      {/* Bathroom partitions */}
-                      <line x1="210" y1="230" x2="310" y2="230" stroke="#1e293b" strokeWidth="3.5" />
-                      <line x1="310" y1="230" x2="310" y2="300" stroke="#1e293b" strokeWidth="3.5" />
-
-                      {/* Door swings Layout 1 */}
-                      <g opacity="0.8">
                         {/* Boardroom door swing */}
-                        <line x1="245" y1="110" x2="260" y2="110" stroke="#475569" strokeWidth="1.5" />
-                        <path d="M 245 110 A 15 15 0 0 1 260 95" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
+                        <line x1="620" y1="354" x2="603" y2="337" stroke="#334155" strokeWidth="1.5" />
+                        <path d="M 620 330 A 24 24 0 0 0 596 354" fill="none" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="2,2" />
 
-                        {/* WC door swing */}
-                        <line x1="310" y1="280" x2="325" y2="280" stroke="#475569" strokeWidth="1.5" />
-                        <path d="M 310 280 A 15 15 0 0 1 325 265" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
+                        {/* Conference Rooms door swings */}
+                        <line x1="730" y1="298" x2="718" y2="310" stroke="#334155" strokeWidth="1.5" />
+                        <path d="M 706 298 A 24 24 0 0 0 730 322" fill="none" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="2,2" />
 
-                        {/* Premium Office door swings */}
-                        <line x1="210" y1="250" x2="195" y2="250" stroke="#475569" strokeWidth="1.5" />
-                        <path d="M 210 250 A 15 15 0 0 0 195 235" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
-                        <line x1="210" y1="350" x2="195" y2="350" stroke="#475569" strokeWidth="1.5" />
-                        <path d="M 210 350 A 15 15 0 0 0 195 335" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
-
-                        {/* Café door swing */}
-                        <line x1="330" y1="380" x2="330" y2="395" stroke="#475569" strokeWidth="1.5" />
-                        <path d="M 330 380 A 15 15 0 0 1 345 395" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
+                        <line x1="730" y1="398" x2="718" y2="410" stroke="#334155" strokeWidth="1.5" />
+                        <path d="M 706 398 A 24 24 0 0 0 730 422" fill="none" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="2,2" />
+                      </>
+                    );
+                  } else if (selectedBranchId === 'b3') {
+                    // Al-Kindi Hub Layout Walls and Doors
+                    return (
+                      <>
+                        {/* Left Room separators */}
+                        <line x1="50" y1="180" x2="180" y2="180" stroke="#334155" strokeWidth="2" />
+                        <line x1="50" y1="320" x2="180" y2="320" stroke="#334155" strokeWidth="2" />
                         
-                        {/* Main Corridor Entry Swing */}
-                        <line x1="210" y1="340" x2="195" y2="340" stroke="#475569" strokeWidth="1.5" />
-                        <path d="M 210 340 A 15 15 0 0 0 195 325" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
+                        {/* Right side wall bounds of left column */}
+                        <line x1="180" y1="60" x2="180" y2="180" stroke="#334155" strokeWidth="2" />
+                        <line x1="180" y1="320" x2="180" y2="460" stroke="#334155" strokeWidth="2" />
+
+                        {/* Hotdesks / Dedicated Separations */}
+                        <line x1="180" y1="60" x2="180" y2="90" stroke="#334155" strokeWidth="2" />
                         
-                        <line x1="210" y1="50" x2="210" y2="70" stroke="#4f46e5" strokeWidth="2.5" />
-                        <circle cx="210" cy="60" r="1.5" fill="#4f46e5" />
-                      </g>
-                      </g>
+                        {/* Center Column separators */}
+                        <line x1="420" y1="60" x2="420" y2="180" stroke="#334155" strokeWidth="2" />
 
-                      {/* Toilet blueprints details WC */}
-                      <g opacity="0.8" display="none">
-                        <rect x="250" y="240" width="16" height="8" rx="1" fill="none" stroke="#94a3b8" strokeWidth="1" />
-                        <ellipse cx="258" cy="256" rx="7" ry="8" fill="none" stroke="#94a3b8" strokeWidth="1" />
-                        <text x="260" y="280" className="font-sans font-extrabold text-[8px] uppercase tracking-widest fill-slate-400 pointer-events-none select-none text-center" textAnchor="middle">WC</text>
-                      </g>
+                        {/* Washrooms & lounge foyer separators (Taller: y: 300 to 460) */}
+                        <line x1="420" y1="300" x2="420" y2="460" stroke="#334155" strokeWidth="2" />
+                        <line x1="580" y1="300" x2="580" y2="460" stroke="#334155" strokeWidth="2" />
+                        <line x1="420" y1="300" x2="580" y2="300" stroke="#334155" strokeWidth="2" />
+                        <line x1="500" y1="300" x2="500" y2="460" stroke="#334155" strokeWidth="2" />
+                        {/* Printing hub thin partition */}
+                        <line x1="500" y1="390" x2="580" y2="390" stroke="#334155" strokeWidth="1.5" strokeDasharray="3,1" />
 
-                      {/* Furniture layouts details Lobby */}
-                      <g opacity="0.85" display="none">
-                        {/* Boardroom oval table and 6 chairs */}
-                        <rect x="262" y="55" width="60" height="30" rx="15" fill="#ffffff" stroke="#94a3b8" strokeWidth="1.2" />
-                        {[
-                          { cx: 275, cy: 45 }, { cx: 292, cy: 45 }, { cx: 309, cy: 45 },
-                          { cx: 275, cy: 95 }, { cx: 292, cy: 95 }, { cx: 309, cy: 95 }
-                        ].map((c, i) => (
-                          <circle key={i} cx={c.cx} cy={c.cy} r="4" fill="#ffffff" stroke="#94a3b8" strokeWidth="0.8" />
-                        ))}
+                        {/* Right Column Separators */}
+                        <line x1="620" y1="60" x2="620" y2="200" stroke="#334155" strokeWidth="2" />
                         
-                        {/* Work Studio oval table and 6 chairs */}
-                        <rect x="525" y="197" width="60" height="30" rx="15" fill="#ffffff" stroke="#94a3b8" strokeWidth="1.2" />
-                        {[
-                          { cx: 512, cy: 212 }, { cx: 598, cy: 212 },
-                          { cx: 540, cy: 187 }, { cx: 570, cy: 187 },
-                          { cx: 540, cy: 237 }, { cx: 570, cy: 237 }
-                        ].map((c, i) => (
-                          <circle key={i} cx={c.cx} cy={c.cy} r="4.5" fill="#ffffff" stroke="#94a3b8" strokeWidth="0.8" />
-                        ))}
-                      </g>
+                        {/* Swapped meeting rooms! Left is Conf C1/C2, Right is Boardroom. Middle partition at x: 730 */}
+                        {/* Conference Rooms left wall with physical door gaps */}
+                        <line x1="620" y1="260" x2="620" y2="298" stroke="#334155" strokeWidth="2" />
+                        <line x1="620" y1="322" x2="620" y2="398" stroke="#334155" strokeWidth="2" />
+                        <line x1="620" y1="422" x2="620" y2="460" stroke="#334155" strokeWidth="2" />
+                        <line x1="620" y1="360" x2="730" y2="360" stroke="#334155" strokeWidth="1.5" />
+                        
+                        {/* Boardroom left wall with physical door gap (now at x: 730) */}
+                        <line x1="730" y1="260" x2="730" y2="330" stroke="#334155" strokeWidth="2" />
+                        <line x1="730" y1="354" x2="730" y2="460" stroke="#334155" strokeWidth="2" />
 
-                      {/* Classroom 4 desks and chairs */}
-                      <g opacity="0.85">
-                        {[
-                          { rx: 655, ry: 175 }, { rx: 735, ry: 175 },
-                          { rx: 655, ry: 230 }, { rx: 735, ry: 230 }
-                        ].map((d, i) => (
-                          <g key={i}>
-                            <rect x={d.rx} y={d.ry} width="45" height="12" rx="1" fill="#ffffff" stroke="#94a3b8" strokeWidth="1.2" />
-                            <circle cx={d.rx + 22.5} cy={d.ry + 22} r="4.5" fill="#ffffff" stroke="#94a3b8" strokeWidth="0.8" />
-                          </g>
-                        ))}
-                      </g>
+                        {/* Private Suites Partitions */}
+                        <line x1="665" y1="60" x2="665" y2="200" stroke="#334155" strokeWidth="1.5" />
+                        <line x1="710" y1="60" x2="710" y2="200" stroke="#334155" strokeWidth="1.5" />
+                        <line x1="765" y1="60" x2="765" y2="200" stroke="#334155" strokeWidth="1.5" />
+                        
+                        {/* Bottom wall of Private Suites P1 - P4 with door gaps */}
+                        <line x1="620" y1="200" x2="625" y2="200" stroke="#334155" strokeWidth="2" />
+                        <line x1="645" y1="200" x2="670" y2="200" stroke="#334155" strokeWidth="2" />
+                        <line x1="690" y1="200" x2="720" y2="200" stroke="#334155" strokeWidth="2" />
+                        <line x1="740" y1="200" x2="775" y2="200" stroke="#334155" strokeWidth="2" />
+                        <line x1="795" y1="200" x2="820" y2="200" stroke="#334155" strokeWidth="2" />
 
-                      {/* Premium Office vertical desk counter and 3 chairs */}
-                      <g opacity="0.85">
-                        <rect x="45" y="265" width="10" height="100" rx="2" fill="#ffffff" stroke="#94a3b8" strokeWidth="1.2" />
-                        {[285, 315, 345].map((cy, i) => (
-                          <circle key={i} cx={65} cy={cy} r="4.5" fill="#ffffff" stroke="#94a3b8" strokeWidth="0.8" />
-                        ))}
-                      </g>
+                        {/* Top Cafe/Lounge door swings (Lounge left, Cafe right) */}
+                        <path d="M 160 180 A 15 15 0 0 0 175 165" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
+                        <path d="M 430 180 A 15 15 0 0 0 445 165" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
+
+                        {/* Suite P1 - P4 physical swinging doors & arcs */}
+                        <line x1="625" y1="200" x2="637" y2="188" stroke="#334155" strokeWidth="1.2" />
+                        <path d="M 645 200 A 20 20 0 0 0 625 180" fill="none" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2,2" />
+                        
+                        <line x1="670" y1="200" x2="682" y2="188" stroke="#334155" strokeWidth="1.2" />
+                        <path d="M 690 200 A 20 20 0 0 0 670 180" fill="none" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2,2" />
+                        
+                        <line x1="720" y1="200" x2="732" y2="188" stroke="#334155" strokeWidth="1.2" />
+                        <path d="M 740 200 A 20 20 0 0 0 720 180" fill="none" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2,2" />
+                        
+                        <line x1="775" y1="200" x2="787" y2="188" stroke="#334155" strokeWidth="1.2" />
+                        <path d="M 795 200 A 20 20 0 0 0 775 180" fill="none" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2,2" />
+
+                        {/* Swapped Meeting Rooms Doors */}
+                        {/* Conference Room C1 door swing */}
+                        <line x1="620" y1="298" x2="603" y2="310" stroke="#334155" strokeWidth="1.5" />
+                        <path d="M 596 298 A 24 24 0 0 0 620 322" fill="none" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="2,2" />
+
+                        {/* Conference Room C2 door swing */}
+                        <line x1="620" y1="398" x2="603" y2="410" stroke="#334155" strokeWidth="1.5" />
+                        <path d="M 596 398 A 24 24 0 0 0 620 422" fill="none" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="2,2" />
+
+                        {/* Boardroom door swing (swapped to x: 730) */}
+                        <line x1="730" y1="354" x2="713" y2="337" stroke="#334155" strokeWidth="1.5" />
+                        <path d="M 730 330 A 24 24 0 0 0 706 354" fill="none" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="2,2" />
+                      </>
+                    );
+                  } else {
+                    // Stark Tower (b1) Classic Layout Walls and Doors
+                    return (
+                      <>
+                        {/* Left Room separators */}
+                        <line x1="50" y1="200" x2="180" y2="200" stroke="#334155" strokeWidth="2" />
+                        <line x1="50" y1="320" x2="180" y2="320" stroke="#334155" strokeWidth="2" />
+                        
+                        {/* Right side wall bounds of left column */}
+                        <line x1="180" y1="60" x2="180" y2="200" stroke="#334155" strokeWidth="2" />
+                        <line x1="180" y1="320" x2="180" y2="460" stroke="#334155" strokeWidth="2" />
+
+                        {/* Hotdesks / Dedicated Separations */}
+                        <line x1="180" y1="60" x2="180" y2="90" stroke="#334155" strokeWidth="2" />
+                        
+                        {/* Center Column separators */}
+                        <line x1="420" y1="60" x2="420" y2="200" stroke="#334155" strokeWidth="2" />
+
+                        {/* Washrooms & lounge foyer separators */}
+                        <line x1="420" y1="320" x2="420" y2="460" stroke="#334155" strokeWidth="2" />
+                        <line x1="580" y1="320" x2="580" y2="460" stroke="#334155" strokeWidth="2" />
+                        <line x1="420" y1="320" x2="580" y2="320" stroke="#334155" strokeWidth="2" />
+                        <line x1="500" y1="320" x2="500" y2="460" stroke="#334155" strokeWidth="2" />
+                        {/* Printing hub thin partition */}
+                        <line x1="500" y1="400" x2="580" y2="400" stroke="#334155" strokeWidth="1.5" strokeDasharray="3,1" />
+
+                        {/* Right Column Separators */}
+                        <line x1="620" y1="60" x2="620" y2="200" stroke="#334155" strokeWidth="2" />
+                        
+                        {/* Boardroom left wall with physical door gap */}
+                        <line x1="620" y1="260" x2="620" y2="330" stroke="#334155" strokeWidth="2" />
+                        <line x1="620" y1="354" x2="620" y2="460" stroke="#334155" strokeWidth="2" />
+                        
+                        {/* Private Suites Partitions */}
+                        <line x1="670" y1="60" x2="670" y2="200" stroke="#334155" strokeWidth="1.5" />
+                        <line x1="720" y1="60" x2="720" y2="200" stroke="#334155" strokeWidth="1.5" />
+                        <line x1="770" y1="60" x2="770" y2="200" stroke="#334155" strokeWidth="1.5" />
+                        
+                        {/* Bottom wall of Private Suites P1 - P4 with door gaps */}
+                        <line x1="620" y1="200" x2="625" y2="200" stroke="#334155" strokeWidth="2" />
+                        <line x1="645" y1="200" x2="675" y2="200" stroke="#334155" strokeWidth="2" />
+                        <line x1="695" y1="200" x2="725" y2="200" stroke="#334155" strokeWidth="2" />
+                        <line x1="745" y1="200" x2="775" y2="200" stroke="#334155" strokeWidth="2" />
+                        <line x1="795" y1="200" x2="820" y2="200" stroke="#334155" strokeWidth="2" />
+
+                        {/* Conference Rooms left wall with physical door gaps */}
+                        <line x1="710" y1="260" x2="710" y2="298" stroke="#334155" strokeWidth="2" />
+                        <line x1="710" y1="322" x2="710" y2="398" stroke="#334155" strokeWidth="2" />
+                        <line x1="710" y1="422" x2="710" y2="460" stroke="#334155" strokeWidth="2" />
+                        <line x1="710" y1="360" x2="820" y2="360" stroke="#334155" strokeWidth="1.5" />
+
+                        {/* Top Lounge Door swing */}
+                        <path d="M 160 200 A 15 15 0 0 0 175 185" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
+                        
+                        {/* Cafe Door swing */}
+                        <path d="M 430 200 A 15 15 0 0 0 445 185" fill="none" stroke="#94a3b8" strokeWidth="1" strokeDasharray="2,2" />
+
+                        {/* Suite P1 - P4 physical swinging doors & arcs */}
+                        <line x1="625" y1="200" x2="637" y2="188" stroke="#334155" strokeWidth="1.2" />
+                        <path d="M 645 200 A 20 20 0 0 0 625 180" fill="none" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2,2" />
+                        
+                        <line x1="675" y1="200" x2="687" y2="188" stroke="#334155" strokeWidth="1.2" />
+                        <path d="M 695 200 A 20 20 0 0 0 675 180" fill="none" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2,2" />
+                        
+                        <line x1="725" y1="200" x2="737" y2="188" stroke="#334155" strokeWidth="1.2" />
+                        <path d="M 745 200 A 20 20 0 0 0 725 180" fill="none" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2,2" />
+                        
+                        <line x1="775" y1="200" x2="787" y2="188" stroke="#334155" strokeWidth="1.2" />
+                        <path d="M 795 200 A 20 20 0 0 0 775 180" fill="none" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2,2" />
+
+                        {/* Boardroom door swing */}
+                        <line x1="620" y1="354" x2="603" y2="337" stroke="#334155" strokeWidth="1.5" />
+                        <path d="M 620 330 A 24 24 0 0 0 596 354" fill="none" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="2,2" />
+
+                        {/* Conference Room C1 door swing */}
+                        <line x1="710" y1="298" x2="698" y2="310" stroke="#334155" strokeWidth="1.5" />
+                        <path d="M 686 298 A 24 24 0 0 0 710 322" fill="none" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="2,2" />
+
+                        {/* Conference Room C2 door swing */}
+                        <line x1="710" y1="398" x2="698" y2="410" stroke="#334155" strokeWidth="1.5" />
+                        <path d="M 686 398 A 24 24 0 0 0 710 422" fill="none" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="2,2" />
+                      </>
+                    );
+                  }
+                })()}
+              </g>
+
+              {/* HOTDESKS & DEDICATED DESK GRAPHICS (Dynamic CAD islands based on active branch) */}
+              <g id="workstationFurniture" className="pointer-events-none">
+                {(() => {
+                  const hotdeskClusters = selectedBranchId === 'b2' 
+                    ? [240, 280, 320, 360] 
+                    : selectedBranchId === 'b3'
+                    ? [280, 320]
+                    : [260, 300, 340]; // b1
+
+                  const gapClusters = selectedBranchId === 'b2'
+                    ? []
+                    : selectedBranchId === 'b3'
+                    ? [440, 480, 520]
+                    : [440, 520]; // b1
+
+                  const dedicatedClusters = selectedBranchId === 'b2'
+                    ? [280, 320]
+                    : selectedBranchId === 'b3'
+                    ? [240, 280, 320, 360]
+                    : [260, 300, 340]; // b1
+
+                  return (
+                    <>
+                      {/* 1. Hotdesks Islands (3 rows high, 40x70) */}
+                      {hotdeskClusters.map((cx, idx) => (
+                        <g key={`hi-${cx}-${idx}`}>
+                          <rect x={cx - 20} y={95} width={40} height={70} fill="#f8fafc" stroke="#94a3b8" strokeWidth="1" rx="2" />
+                          <line x1={cx} y1={95} x2={cx} y2={165} stroke="#cbd5e1" strokeWidth="1" />
+                          <line x1={cx - 20} y1={118} x2={cx + 20} y2={118} stroke="#cbd5e1" strokeWidth="1" />
+                          <line x1={cx - 20} y1={142} x2={cx + 20} y2={142} stroke="#cbd5e1" strokeWidth="1" />
+                        </g>
+                      ))}
+
+                      {/* 2. Gap Hotdesks Islands (2 rows high, 40x50) */}
+                      {gapClusters.map((cx, idx) => (
+                        <g key={`gi-${cx}-${idx}`}>
+                          <rect x={cx - 20} y={260} width={40} height={50} fill="#f8fafc" stroke="#94a3b8" strokeWidth="1" rx="2" />
+                          <line x1={cx} y1={285} x2={cx} y2={285} stroke="#cbd5e1" strokeWidth="1" />
+                          <line x1={cx} y1={260} x2={cx} y2={310} stroke="#cbd5e1" strokeWidth="1" />
+                        </g>
+                      ))}
+
+                      {/* 3. Dedicated Desks Islands (5 rows high, 40x100) */}
+                      {dedicatedClusters.map((cx, idx) => (
+                        <g key={`di-${cx}-${idx}`}>
+                          <rect x={cx - 20} y={280} width={40} height={100} fill="#f8fafc" stroke="#94a3b8" strokeWidth="1" rx="2" />
+                          <line x1={cx} y1={280} x2={cx} y2={380} stroke="#cbd5e1" strokeWidth="1" />
+                          <line x1={cx - 20} y1={303} x2={cx + 20} y2={303} stroke="#cbd5e1" strokeWidth="1" />
+                          <line x1={cx - 20} y1={321} x2={cx + 20} y2={321} stroke="#cbd5e1" strokeWidth="1" />
+                          <line x1={cx - 20} y1={339} x2={cx + 20} y2={339} stroke="#cbd5e1" strokeWidth="1" />
+                          <line x1={cx - 20} y1={357} x2={cx + 20} y2={357} stroke="#cbd5e1" strokeWidth="1" />
+                        </g>
+                      ))}
                     </>
-                  )}
+                  );
+                })()}
+              </g>
 
-                  {/* === BLUEPRINT WINDOWS (OUTER WALL PANELS - COMMON FOR PERIMETER) === */}
-                  <g opacity="0.8" display="none">
-                    {/* Top perimeter windows */}
-                    <rect x="70" y="18" width="55" height="4" fill="#ffffff" stroke="#64748b" strokeWidth="1" />
-                    <line x1="70" y1="20" x2="125" y2="20" stroke="#1e293b" strokeWidth="0.8" />
-                    <rect x="490" y="18" width="55" height="4" fill="#ffffff" stroke="#64748b" strokeWidth="1" />
-                    <line x1="490" y1="20" x2="545" y2="20" stroke="#1e293b" strokeWidth="0.8" />
-                    <rect x="730" y="18" width="55" height="4" fill="#ffffff" stroke="#64748b" strokeWidth="1" />
-                    <line x1="730" y1="20" x2="785" y2="20" stroke="#1e293b" strokeWidth="0.8" />
+              {/* INDIVIDUAL DESKS / SEATS OVERLAYS (Interactive circles) */}
+              <g id="interactiveDesks">
+                {filteredSeats.map((seat) => {
+                  const isSelected = selectedSeat?.id === seat.id;
+                  
+                  let ringColor = "stroke-slate-400 fill-white";
+                  let dotColor = "fill-emerald-500";
+                  
+                  if (seat.status === 'occupied') {
+                    ringColor = "stroke-indigo-400 fill-indigo-50";
+                    dotColor = "fill-indigo-600";
+                  } else if (seat.status === 'reserved') {
+                    ringColor = "stroke-amber-400 fill-amber-50";
+                    dotColor = "fill-amber-500";
+                  } else if (seat.status === 'maintenance') {
+                    ringColor = "stroke-rose-450 fill-rose-50";
+                    dotColor = "fill-rose-500";
+                  }
 
-                    {/* Bottom perimeter windows */}
-                    <rect x="70" y="498" width="55" height="4" fill="#ffffff" stroke="#64748b" strokeWidth="1" />
-                    <line x1="70" y1="500" x2="125" y2="500" stroke="#1e293b" strokeWidth="0.8" />
-                    <rect x="280" y="498" width="55" height="4" fill="#ffffff" stroke="#64748b" strokeWidth="1" />
-                    <line x1="280" y1="500" x2="335" y2="500" stroke="#1e293b" strokeWidth="0.8" />
-                    <rect x="530" y="498" width="55" height="4" fill="#ffffff" stroke="#64748b" strokeWidth="1" />
-                    <line x1="530" y1="500" x2="585" y2="500" stroke="#1e293b" strokeWidth="0.8" />
-                  </g>
+                  return (
+                    <g
+                      key={seat.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedRoom(null);
+                        setSelectedSeat(seat);
+                      }}
+                      className="cursor-pointer"
+                      filter="url(#softShadow)"
+                    >
+                      {/* Selection Aura */}
+                      {isSelected && (
+                        <circle 
+                          cx={seat.pos_x} 
+                          cy={seat.pos_y} 
+                          r="12" 
+                          fill="none" 
+                          stroke="#6366f1" 
+                          strokeWidth="2.5" 
+                          className="animate-ping-slow"
+                        />
+                      )}
 
+                      {/* Main Desk Node */}
+                      <circle
+                        cx={seat.pos_x}
+                        cy={seat.pos_y}
+                        r={isSelected ? "7.5" : "6.5"}
+                        className={`${ringColor} transition-all duration-200`}
+                        strokeWidth={isSelected ? "2" : "1.5"}
+                      />
 
-                  {/* =======================================================
-                      INTERACTIVE SEATS NODE PROJECTION OVERLAY
-                      ======================================================= */}
-                  {filteredSeats.map((seat) => {
-                    const isSelected = seat.id === selectedSeatId;
-                    
-                    // Project seat coordinates dynamically to SVG viewport bounds
-                    const cx = (seat.pos_x * 850) / 100;
-                    const cy = (seat.pos_y * 520) / 100;
+                      {/* Center status core dot */}
+                      <circle
+                        cx={seat.pos_x}
+                        cy={seat.pos_y}
+                        r="2.5"
+                        className={dotColor}
+                      />
+                    </g>
+                  );
+                })}
+              </g>
 
-                    let fill = '#def7ec'; // Soft Mint (Available)
-                    let stroke = '#059669';
-                    let textColor = '#047857';
-                    let glowColor = 'rgba(16,185,129,0.1)';
-                    
-                    if (seat.status === 'occupied') {
-                      fill = '#ffe4e6'; // Soft Peach
-                      stroke = '#fb7185';
-                      textColor = '#be123c';
-                      glowColor = 'rgba(251,113,133,0.1)';
-                    } else if (seat.status === 'reserved') {
-                      fill = '#f3e8ff'; // Soft Lavender
-                      stroke = '#c084fc';
-                      textColor = '#7e22ce';
-                      glowColor = 'rgba(192,132,252,0.1)';
-                    } else if (seat.status === 'maintenance') {
-                      fill = '#fef3c7'; // Amber
-                      stroke = '#f59e0b';
-                      textColor = '#b45309';
-                      glowColor = 'rgba(245,158,11,0.1)';
-                    }
+            </svg>
 
-                    if (isSelected) {
-                      fill = '#6366f1'; // Vivid Indigo active
-                      stroke = '#ffffff';
-                      textColor = '#ffffff';
-                      glowColor = 'rgba(99,102,241,0.3)';
+            {/* Float Canvas Helper Note */}
+            <div className="absolute bottom-4 left-4 bg-slate-900/90 text-white text-[10px] py-1 px-2.5 rounded-md font-medium tracking-wide flex items-center gap-1.5 backdrop-blur-sm shadow-md">
+              <Compass className="w-3.5 h-3.5 text-indigo-400 animate-spin-slow" />
+              <span>Main Entrance on far-left leads straight to all zones</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Side: Sidebar Interactive Details Panel */}
+        <aside className="w-full xl:w-96 flex-none bg-white border-t xl:border-t-0 xl:border-l border-slate-200 p-6 flex flex-col gap-6 shadow-2xl xl:shadow-none min-h-[500px]">
+          
+          {/* Details header */}
+          <div>
+            <h3 className="text-sm font-extrabold text-slate-450 uppercase tracking-wider flex items-center gap-2">
+              <Activity className="w-4 h-4 text-indigo-600 animate-pulse" />
+              <span>Workspace Inspector</span>
+            </h3>
+            <p className="text-xs text-slate-500 mt-1">
+              Select any workstation desk or private suite on the map grid.
+            </p>
+          </div>
+
+          <div className="flex-1 flex flex-col justify-between">
+            {/* Case 1: Active Seat Selection Inspector */}
+            {selectedSeat ? (
+              <div className="space-y-6">
+                
+                {/* Space Banner Card */}
+                <div className="bg-slate-50 p-4.5 rounded-xl border border-slate-150">
+                  <div className="flex items-center justify-between">
+                    <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wide ${
+                      selectedSeat.type === 'hotdesk' 
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
+                        : selectedSeat.type === 'dedicated'
+                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                        : 'bg-violet-50 text-violet-700 border border-violet-200'
+                    }`}>
+                      {selectedSeat.type === 'hotdesk' ? 'Hotdesk' : selectedSeat.type === 'dedicated' ? 'Dedicated Desk' : 'Premium Suite'}
+                    </span>
+                    <span className={`text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 ${
+                      selectedSeat.status === 'available' ? 'text-emerald-600' : 'text-indigo-650'
+                    }`}>
+                      <span className={`w-2 h-2 rounded-full ${selectedSeat.status === 'available' ? 'bg-emerald-500' : 'bg-indigo-600'}`} />
+                      {selectedSeat.status}
+                    </span>
+                  </div>
+                  
+                  <h4 className="text-lg font-black text-slate-800 mt-2.5">
+                    Workstation {selectedSeat.name}
+                  </h4>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Floor: {activeFloor?.name || 'Main Level'} ({activeBranch?.name})
+                  </p>
+                  
+                  <div className="flex items-center gap-1.5 mt-4 text-xs font-bold text-slate-650">
+                    <DollarSignIcon className="w-3.5 h-3.5 text-slate-450" />
+                    <span>${selectedSeat.hourly_rate.toFixed(2)}/hour usage rate</span>
+                  </div>
+                </div>
+
+                {/* Occupant Details Card */}
+                {selectedSeat.status === 'occupied' ? (
+                  <div className="bg-indigo-50/50 p-4 rounded-xl border border-indigo-100 space-y-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold shrink-0">
+                        {selectedSeat.occupant_name?.charAt(0) || 'U'}
+                      </div>
+                      <div>
+                        <p className="text-[9px] text-indigo-600 font-bold uppercase tracking-wider">Assigned Occupant</p>
+                        <h5 className="text-sm font-extrabold text-slate-850 truncate">{selectedSeat.occupant_name}</h5>
+                      </div>
+                    </div>
+
+                    {activeSeatBooking && (
+                      <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium pt-1">
+                        <ClockIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span>Available again: <strong>{new Date(activeSeatBooking.end_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</strong></span>
+                      </div>
+                    )}
+
+                    {currentRole !== 'customer' && (
+                      <button
+                        disabled={actionLoading}
+                        onClick={() => handleVacateSeat(selectedSeat.id)}
+                        className="w-full bg-white hover:bg-rose-50 text-rose-600 hover:text-rose-700 border border-rose-200 hover:border-rose-300 font-bold text-xs py-2 px-3 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 mt-1"
+                      >
+                        <X className="w-4 h-4" />
+                        <span>Release & Vacate Seat</span>
+                      </button>
+                    )}
+                  </div>
+                ) : currentRole === 'customer' && selectedSeat.status !== 'available' ? (
+                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-700 text-xs text-center font-semibold leading-normal">
+                    This seat is currently {selectedSeat.status}. Please select a green (available) seat to make a reservation.
+                  </div>
+                ) : (
+                  /* Form to Book Seat Simulator */
+                  <form onSubmit={handleBookSeat} className="bg-white p-4.5 rounded-xl border border-slate-200 space-y-4 shadow-sm">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                      <Sparkles className="w-4 h-4 text-amber-500" />
+                      <span>{currentRole === 'customer' ? 'Reserve This Seat' : 'Simulate Seat Check-In'}</span>
+                    </div>
+
+                    <div className="space-y-3">
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-450 uppercase tracking-wide block mb-1">
+                          {currentRole === 'customer' ? 'Your Name' : 'Client / Member Name'}
+                        </label>
+                        <input
+                          required
+                          type="text"
+                          value={clientNameInput}
+                          onChange={(e) => setClientNameInput(e.target.value)}
+                          placeholder="e.g. Liam Gallagher"
+                          readOnly={currentRole === 'customer'}
+                          className={`w-full text-xs px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+                            currentRole === 'customer' ? 'bg-slate-50 text-slate-600 cursor-not-allowed' : ''
+                          }`}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-450 uppercase tracking-wide block mb-1">
+                          Duration (Hours)
+                        </label>
+                        <select
+                          value={durationInput}
+                          onChange={(e) => setDurationInput(e.target.value)}
+                          className="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                        >
+                          <option value="2">2 Hours</option>
+                          <option value="4">Half Day - 4 Hours</option>
+                          <option value="8">Full Day - 8 Hours</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={actionLoading || !clientNameInput.trim()}
+                      className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2 px-3 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-50"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>{currentRole === 'customer' ? 'Confirm My Reservation' : 'Confirm Direct Booking'}</span>
+                    </button>
+
+                    {bookingSuccess && (
+                      <div className="p-2 bg-emerald-50 border border-emerald-100 rounded-lg text-emerald-700 text-[10px] font-bold flex items-center gap-1.5 justify-center animate-fade-in">
+                        <Check className="w-3.5 h-3.5" />
+                        <span>{currentRole === 'customer' ? 'Seat reserved successfully!' : 'Seat assigned successfully.'}</span>
+                      </div>
+                    )}
+                  </form>
+                )}
+
+                {/* Amenities List */}
+                <div className="space-y-2">
+                  <h5 className="text-[10px] font-bold text-slate-450 uppercase tracking-wider">Desk Standard Inclusions</h5>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="flex items-center gap-1.5 text-slate-650 text-xs">
+                      <Wifi className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                      <span>1 Gbps Fiber WiFi</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-slate-650 text-xs">
+                      <Coffee className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                      <span>Free Café Access</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-slate-650 text-xs">
+                      <Tv className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                      <span>Desk Power Hub</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-slate-650 text-xs">
+                      <Lock className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                      <span>CCTV Monitored</span>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            ) : selectedRoom ? (
+              /* Case 2: Active Room Selection Inspector */
+              <div className="space-y-6">
+                
+                {/* Room Banner Card */}
+                <div className="bg-slate-50 p-4.5 rounded-xl border border-slate-150">
+                  <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wide ${
+                    selectedRoom.type === 'office' 
+                      ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' 
+                      : selectedRoom.type === 'boardroom' || selectedRoom.type === 'conference'
+                      ? 'bg-violet-50 text-violet-700 border border-violet-200'
+                      : 'bg-amber-50 text-amber-700 border border-amber-200'
+                  }`}>
+                    {selectedRoom.type.toUpperCase()} AREA
+                  </span>
+                  
+                  <h4 className="text-lg font-black text-slate-800 mt-2.5">
+                    {selectedRoom.name}
+                  </h4>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Floor: {activeFloor?.name || 'Main Level'} ({activeBranch?.name})
+                  </p>
+                  
+                  <p className="text-xs text-slate-500 mt-3 leading-relaxed">
+                    {selectedRoom.description}
+                  </p>
+                </div>
+
+                {/* Capacity Counter */}
+                <div className="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-150">
+                  <div className="flex items-center gap-2">
+                    <Users className="w-4 h-4 text-slate-450" />
+                    <span className="text-xs text-slate-650 font-bold">Max Room Occupancy</span>
+                  </div>
+                  <span className="text-sm font-black text-slate-800">{selectedRoom.capacity} People</span>
+                </div>
+
+                {/* Booking Availability & Direct Form */}
+                {(() => {
+                  const activeRoomBooking = roomBookings.find(rb => rb.room_id === selectedRoom.id && rb.status === 'active');
+                  
+                  if (activeRoomBooking) {
+                    return (
+                      <div className="bg-rose-50/50 p-4 rounded-xl border border-rose-100 space-y-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-full bg-rose-100 flex items-center justify-center text-rose-700 font-bold shrink-0">
+                            {activeRoomBooking.user_name?.charAt(0) || 'R'}
+                          </div>
+                          <div>
+                            <p className="text-[9px] text-rose-600 font-bold uppercase tracking-wider font-extrabold">Occupied By</p>
+                            <h5 className="text-sm font-black text-slate-800 truncate">{activeRoomBooking.user_name}</h5>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 text-xs text-slate-650 font-semibold pt-1 border-t border-rose-100/50 mt-1">
+                          <ClockIcon className="w-3.5 h-3.5 text-slate-450" />
+                          <span>Available again at: <strong>{new Date(activeRoomBooking.end_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</strong></span>
+                        </div>
+
+                        {currentRole !== 'customer' && (
+                          <button
+                            disabled={actionLoading}
+                            onClick={() => handleCancelRoomBooking(selectedRoom.id)}
+                            className="w-full bg-white hover:bg-rose-50 text-rose-600 hover:text-rose-700 border border-rose-200 hover:border-rose-350 font-bold text-xs py-2 px-3 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 mt-2 shadow-sm"
+                          >
+                            <X className="w-4 h-4" />
+                            <span>End Room Reservation</span>
+                          </button>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  // Non-bookable spaces like washrooms, lounges, cafe, quiet focus pods, reception and print hub
+                  if (
+                    selectedRoom.type === 'washrooms' || 
+                    selectedRoom.type === 'lounge' || 
+                    selectedRoom.type === 'cafe' || 
+                    selectedRoom.type === 'reception' ||
+                    selectedRoom.id === 'room-quiet-pods' ||
+                    selectedRoom.id === 'room-print-hub'
+                  ) {
+                    let desc = "This is a common shared area and is not bookable.";
+                    if (selectedRoom.type === 'washrooms' && selectedRoom.id === 'room-washrooms') {
+                      desc = "This is a common shared restroom and is not bookable. It is open to all workspace members.";
+                    } else if (selectedRoom.id === 'room-print-hub') {
+                      desc = "This is a self-service printing & document copy hub and is not bookable. Available to all members via secure keycard release.";
+                    } else if (selectedRoom.type === 'reception') {
+                      desc = "This is the main welcome reception foyer and is not bookable.";
+                    } else if (selectedRoom.type === 'cafe') {
+                      desc = "This is a shared community café and kitchen bar. It is open for walk-ins and not subject to private reservations.";
+                    } else if (selectedRoom.type === 'lounge') {
+                      desc = "This is an informal community collaboration lounge. Open to all members for spontaneous conversations and breaks.";
+                    } else if (selectedRoom.id === 'room-quiet-pods') {
+                      desc = "These are first-come, first-served soundproof focus cubicles. They are open for all members and do not require reservations.";
                     }
 
                     return (
-                      <motion.g
-                        key={seat.id}
-                        whileHover={{ scale: 1.15 }}
-                        transition={{ type: 'spring', stiffness: 420, damping: 18 }}
-                        onClick={() => handleSeatClick(seat.id)}
-                        className="cursor-pointer origin-center"
-                        style={{ transformOrigin: `${cx}px ${cy}px` }}
-                      >
-                        {/* Chair vector outline behind desk */}
-                        <path
-                          d={`M ${cx - 7} ${cy + 13} A 7 7 0 0 1 ${cx + 7} ${cy + 13}`}
-                          fill="none"
-                          stroke={isSelected ? '#4f46e5' : '#cbd5e1'}
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                        />
-                        
-                        {/* Desk base drop-shadow */}
-                        <rect
-                          x={cx - 13.5}
-                          y={cy - 13.5}
-                          width={27}
-                          height={27}
-                          rx={4}
-                          fill={fill}
-                          opacity={isSelected ? 0.35 : 0.05}
-                          style={{
-                            filter: 'url(#deskShadow)',
-                          }}
-                        />
-
-                        {/* Interactive Desk Node */}
-                        <rect
-                          x={cx - 12}
-                          y={cy - 12}
-                          width={24}
-                          height={24}
-                          rx={3.5}
-                          fill={fill}
-                          stroke={stroke}
-                          strokeWidth={isSelected ? 2 : 1.2}
-                          className="transition-all duration-300"
-                        />
-
-                        {/* Seat label */}
-                        <text
-                          x={cx}
-                          y={cy + 3}
-                          textAnchor="middle"
-                          fill={textColor}
-                          fontSize="7.5"
-                          fontWeight="extrabold"
-                          className="font-sans pointer-events-none select-none"
-                        >
-                          {seat.name.includes('OS-') ? seat.name.replace('OS-', '') : seat.name.replace('SV-A', 'A').replace('Desk ', '')}
-                        </text>
-                      </motion.g>
+                      <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 text-xs text-center font-medium leading-normal">
+                        {desc}
+                      </div>
                     );
-                  })}
+                  }
 
-                </svg>
-
-              </div>
-
-              {/* Bottom Symmetrical Legend Bar matching uploaded screens exactly */}
-              <div className="flex items-center justify-center gap-6 mt-4 pt-3.5 border-t border-slate-200 text-[10.5px] font-bold text-slate-500 select-none">
-                {activeView !== 'occupancy' ? (
-                  <>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#10b981] shadow-[0_0_4px_rgba(16,185,129,0.3)]" />
-                      <span>Available</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#fb7185] shadow-[0_0_4px_rgba(251,113,133,0.3)]" />
-                      <span>Occupied</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#c084fc] shadow-[0_0_4px_rgba(192,132,252,0.3)]" />
-                      <span>Fully assigned</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#f1f5f9] border border-slate-350" />
-                      <span>Unavailable</span>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#10b981] shadow-[0_0_4px_rgba(16,185,129,0.3)]" />
-                      <span>Available or partially assigned</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#c084fc] shadow-[0_0_4px_rgba(192,132,252,0.3)]" />
-                      <span>Fully assigned</span>
-                    </div>
-                  </>
-                )}
-              </div>
-
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Bottom Half: Interactive Seat Booking & Assignment drawer (Left) + Occupancy Utilization stats (Right) */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-          
-          {/* 3. Dynamic Booking & Details Panel */}
-          <Card className="lg:col-span-2 bg-white border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
-            <CardHeader className="pb-3 border-b border-slate-100 bg-slate-50/50">
-              <CardTitle className="text-xs font-bold text-slate-500 uppercase tracking-widest">
-                Resource Configuration & Booking Form
-              </CardTitle>
-            </CardHeader>
-            
-            <CardContent className="py-5 flex-grow flex flex-col justify-center">
-              <AnimatePresence mode="wait">
-                {selectedItem ? (
-                  <motion.div 
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.2 }}
-                    className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch"
-                  >
-                    
-                    {/* Selected Entity Card */}
-                    <div className="p-4 rounded-xl bg-indigo-50 border-2 border-indigo-200 shadow-sm flex flex-col justify-between min-h-[140px] text-indigo-950">
-                      <div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-[9px] uppercase font-extrabold tracking-widest text-indigo-650">Selected {selectedItem.entityType}</span>
-                          <Badge className={cn(
-                            "text-[8px] font-bold px-1.5 py-0 capitalize",
-                            selectedItem.status === 'available' ? "bg-emerald-600" : selectedItem.status === 'occupied' ? "bg-rose-600" : "bg-purple-600"
-                          )}>
-                            {selectedItem.status}
-                          </Badge>
-                        </div>
-                        <h4 className="text-base font-extrabold text-indigo-950 mt-1.5 flex items-center gap-1.5">
-                          <span className="w-6.5 h-6.5 rounded bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-md">
-                            {selectedItem.name.includes('OS-') ? selectedItem.name : selectedItem.name[0]}
-                          </span>
-                          {selectedItem.name}
-                        </h4>
+                  if (currentRole === 'customer') {
+                    return (
+                      <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 text-xs text-center font-medium leading-normal">
+                        Room booking is restricted to administrative staff. Workspace customers can only reserve individual seats.
                       </div>
-                      <div className="mt-3.5 text-xs">
-                        <div className="text-indigo-400 font-semibold">
-                          Capacity: {'capacity' in selectedItem ? `${selectedItem.capacity} Seats` : '1 Seat'}
-                        </div>
-                        <div className="font-extrabold text-indigo-900 mt-0.5">
-                          Rate: ${selectedItem.hourly_rate}/hr • ${selectedItem.hourly_rate * 8}/day
-                        </div>
-                      </div>
-                    </div>
+                    );
+                  }
 
-                    {/* Booking Form Fields */}
-                    <div className="md:col-span-2 space-y-4">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        
-                        {/* Member Dropdown */}
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Member / Client</label>
-                          <Select value={bookingUser} onValueChange={(val) => setBookingUser(val || '')}>
-                            <SelectTrigger className="w-full bg-white border-slate-200 text-slate-800 text-xs h-9.5">
-                              <SelectValue placeholder="Select member" />
-                            </SelectTrigger>
-                            <SelectContent className="bg-white border-slate-200 text-slate-800">
-                              <SelectItem value="Aditi Sharma">Aditi Sharma (DevCorp)</SelectItem>
-                              <SelectItem value="Rahul Sen">Rahul Sen (Growth Inc.)</SelectItem>
-                              <SelectItem value="Pooja Hegde">Pooja Hegde (Freelancer)</SelectItem>
-                              <SelectItem value="Alex Mercer">Alex Mercer (Operator)</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        {/* Start time fields */}
-                        <div className="space-y-1.5">
-                          <label className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Start Date/Time</label>
-                          <div className="grid grid-cols-2 gap-2">
-                            <Input
-                              type="date"
-                              value={bookingDateStr}
-                              disabled
-                              className="bg-slate-50 border-slate-200 text-slate-500 text-[10px] h-9.5 px-2 cursor-not-allowed"
-                            />
-                            <Input
-                              type="time"
-                              value={bookingTime}
-                              onChange={(e) => setArrivalTime(e.target.value)}
-                              className="bg-white border-slate-200 text-slate-800 text-[10px] h-9.5 px-2"
-                            />
-                          </div>
-                        </div>
-
+                  // Available room booking form
+                  return (
+                    <form onSubmit={handleBookRoom} className="bg-white p-4.5 rounded-xl border border-slate-200 space-y-4 shadow-sm">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                        <Sparkles className="w-4 h-4 text-emerald-500" />
+                        <span>Reserve this Space</span>
                       </div>
 
-                      {/* End time row & Actions */}
-                      <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                        <div className="space-y-1.5 flex-1 min-w-[200px]">
-                          <label className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">End Date/Time</label>
-                          <div className="grid grid-cols-2 gap-2">
-                            <Input
-                              type="date"
-                              value={bookingDateStr}
-                              disabled
-                              className="bg-slate-50 border-slate-200 text-slate-500 text-[10px] h-9.5 px-2 cursor-not-allowed"
-                            />
-                            <Input
-                              type="time"
-                              value={endTime}
-                              onChange={(e) => setEndTime(e.target.value)}
-                              className="bg-white border-slate-200 text-slate-800 text-[10px] h-9.5 px-2"
-                            />
-                          </div>
+                      <div className="space-y-3">
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-450 uppercase tracking-wide block mb-1">
+                            Client / Member Name
+                          </label>
+                          <input
+                            required
+                            type="text"
+                            value={clientNameInput}
+                            onChange={(e) => setClientNameInput(e.target.value)}
+                            placeholder="e.g. Diana Prince"
+                            className="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          />
                         </div>
 
-                        {/* Action buttons */}
-                        <div className="flex items-center gap-2 pt-5">
-                          {selectedItem.status === 'available' ? (
-                            <Button
-                              onClick={handleBookingSubmit}
-                              disabled={isSubmitLoading}
-                              className="bg-indigo-650 hover:bg-indigo-700 text-white font-bold text-xs h-9.5 px-4 cursor-pointer rounded-lg shadow-sm shrink-0"
-                            >
-                              {isSubmitLoading ? 'Saving...' : 'Book Resource'}
-                            </Button>
-                          ) : (
-                            <Button
-                              onClick={handleCheckoutSubmit}
-                              disabled={isSubmitLoading}
-                              className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs h-9.5 px-4 cursor-pointer rounded-lg shrink-0"
-                            >
-                              {isSubmitLoading ? 'Releasing...' : 'Release Resource'}
-                            </Button>
-                          )}
-
-                          <Button
-                            variant="outline"
-                            onClick={() => setSelectedSeatId(null)}
-                            className="bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-600 text-xs h-9.5 px-3 rounded-lg cursor-pointer"
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-450 uppercase tracking-wide block mb-1">
+                            Duration (Hours)
+                          </label>
+                          <select
+                            value={durationInput}
+                            onChange={(e) => setDurationInput(e.target.value)}
+                            className="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
                           >
-                            Clear
-                          </Button>
+                            <option value="1">1 Hour</option>
+                            <option value="2">2 Hours</option>
+                            <option value="4">Half Day - 4 Hours</option>
+                            <option value="8">Full Day - 8 Hours</option>
+                          </select>
                         </div>
                       </div>
 
-                    </div>
+                      <button
+                        type="submit"
+                        disabled={actionLoading || !clientNameInput.trim()}
+                        className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2 px-3 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-50"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Confirm Room Reservation</span>
+                      </button>
 
-                  </motion.div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center py-6 text-center text-xs text-slate-400 font-semibold select-none">
-                    <Info className="w-6 h-6 text-slate-350 mb-2" />
-                    <span>Please select a desk, meeting room, or office on the vector layout above to manage bookings.</span>
+                      {bookingSuccess && (
+                        <div className="p-2 bg-emerald-50 border border-emerald-100 rounded-lg text-emerald-700 text-[10px] font-bold flex items-center gap-1.5 justify-center animate-fade-in">
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Room reserved successfully.</span>
+                        </div>
+                      )}
+                    </form>
+                  );
+                })()}
+
+                {/* Room Amenities list */}
+                <div className="space-y-2">
+                  <h5 className="text-[10px] font-bold text-slate-450 uppercase tracking-wider">Amenities Available</h5>
+                  <div className="flex flex-col gap-1.5">
+                    {selectedRoom.amenities.map((am: string, index: number) => (
+                      <div key={index} className="flex items-center gap-2 text-xs text-slate-700 font-medium">
+                        <span className="w-1.5 h-1.5 bg-indigo-500 rounded-full shrink-0" />
+                        <span>{am}</span>
+                      </div>
+                    ))}
                   </div>
-                )}
-              </AnimatePresence>
-            </CardContent>
-          </Card>
-
-          {/* 4. Occupancy Utilization Stats Panel */}
-          <Card className="bg-white border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
-            <CardHeader className="pb-3 border-b border-slate-100 bg-slate-50/50">
-              <CardTitle className="text-xs font-bold text-slate-500 uppercase tracking-widest">
-                Floor Space Utilization
-              </CardTitle>
-            </CardHeader>
-            
-            <CardContent className="py-6 flex items-center justify-around h-full">
-              <div className="grid grid-cols-2 gap-6 w-full text-center select-none">
-                
-                {/* Desks utilization */}
-                <div className="space-y-1">
-                  <span className="text-[10px] text-slate-400 uppercase tracking-wider font-bold block">Active Desks</span>
-                  <h4 className="text-2xl font-extrabold text-slate-800">
-                    {occupiedDesks}/{totalSeats}
-                  </h4>
-                  <Badge variant="outline" className="border-indigo-100 text-indigo-650 bg-indigo-50 font-bold text-[9px]">
-                    {Math.round((occupiedDesks / totalSeats) * 100)}% Occupancy
-                  </Badge>
                 </div>
 
-                {/* Rooms Available */}
-                <div className="space-y-1">
-                  <span className="text-[10px] text-slate-400 uppercase tracking-wider font-bold block">Available Rooms</span>
-                  <h4 className="text-2xl font-extrabold text-emerald-600">{availableRooms}/{totalRooms}</h4>
-                  <Badge variant="outline" className="border-emerald-100 text-emerald-600 bg-emerald-50 font-bold text-[9px]">
-                    {Math.round((availableRooms / totalRooms) * 100)}% Open
-                  </Badge>
-                </div>
-
-                {/* Offices Available */}
-                <div className="space-y-1">
-                  <span className="text-[10px] text-slate-400 uppercase tracking-wider font-bold block">Available Offices</span>
-                  <h4 className="text-2xl font-extrabold text-purple-600">{availableOffices}/{totalOffices}</h4>
-                  <Badge variant="outline" className="border-purple-100 text-purple-600 bg-purple-50 font-bold text-[9px]">
-                    {Math.round((availableOffices / totalOffices) * 100)}% Open
-                  </Badge>
-                </div>
-
-                {/* Total utilization score */}
-                <div className="space-y-1">
-                  <span className="text-[10px] text-slate-400 uppercase tracking-wider font-bold block">Health Score</span>
-                  <h4 className="text-2xl font-extrabold text-indigo-650">92%</h4>
-                  <Badge variant="outline" className="border-indigo-100 text-indigo-650 bg-indigo-50 font-bold text-[9px]">
-                    Excellent Yield
-                  </Badge>
+                {/* Standard Safety Note */}
+                <div className="p-3 bg-amber-50/50 rounded-xl border border-amber-100 flex gap-2.5 items-start">
+                  <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <p className="text-[10px] text-amber-800 leading-relaxed font-medium">
+                    This space requires standard corporate keycard authorization for entry. Common walkways are completely clear of physical hazards.
+                  </p>
                 </div>
 
               </div>
-            </CardContent>
+            ) : (
+              /* Case 3: Empty Inspector State */
+              <div className="flex flex-col items-center justify-center py-20 text-center text-slate-400 bg-slate-50/40 rounded-2xl border border-dashed border-slate-200">
+                <Compass className="w-10 h-10 text-slate-350 animate-bounce-slow" />
+                <h4 className="text-xs font-extrabold uppercase tracking-widest text-slate-500 mt-4">Inspect a Zone</h4>
+                <p className="text-[11px] text-slate-400 max-w-[200px] mt-1.5 leading-relaxed">
+                  Click any desk point, glass suite, social cafe, or washroom to open live details and direct simulators.
+                </p>
+              </div>
+            )}
 
-            <CardFooter className="py-2.5 bg-slate-50/50 border-t border-slate-150 text-center flex justify-center text-[10px] text-slate-400 font-semibold select-none">
-              <span className="flex items-center gap-1 text-indigo-650 font-bold bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-md">
-                <ShieldCheck className="w-3.5 h-3.5" /> High-Fidelity Active Map
-              </span>
-            </CardFooter>
-          </Card>
+            {/* Quick Walkway Routing Note */}
+            <div className="mt-8 pt-4 border-t border-slate-150">
+              <div className="flex items-center gap-2 text-[10px] font-bold text-indigo-650 uppercase tracking-wide">
+                <Activity className="w-3.5 h-3.5" />
+                <span>Walkway Safety Standards</span>
+              </div>
+              <p className="text-[10px] text-slate-450 leading-relaxed mt-1">
+                The highlighted track starts immediately at the main entrance, routes through reception, and connects all rooms directly to ensure clear, obstruction-free physical flow.
+              </p>
+            </div>
+          </div>
 
-        </div>
-
-      </main>
+        </aside>
+      </div>
     </div>
+  );
+}
+
+// Inline DollarIcon SVG to avoid lucide imports collision
+function DollarSignIcon({ className }: { className?: string }) {
+  return (
+    <svg 
+      xmlns="http://www.w3.org/2000/svg" 
+      viewBox="0 0 24 24" 
+      fill="none" 
+      stroke="currentColor" 
+      strokeWidth="2" 
+      strokeLinecap="round" 
+      strokeLinejoin="round" 
+      className={className}
+    >
+      <line x1="12" y1="1" x2="12" y2="23"></line>
+      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+    </svg>
+  );
+}
+
+// Inline ClockIcon SVG
+function ClockIcon({ className }: { className?: string }) {
+  return (
+    <svg 
+      xmlns="http://www.w3.org/2000/svg" 
+      viewBox="0 0 24 24" 
+      fill="none" 
+      stroke="currentColor" 
+      strokeWidth="2" 
+      strokeLinecap="round" 
+      strokeLinejoin="round" 
+      className={className}
+    >
+      <circle cx="12" cy="12" r="10"></circle>
+      <polyline points="12 6 12 12 16 14"></polyline>
+    </svg>
   );
 }

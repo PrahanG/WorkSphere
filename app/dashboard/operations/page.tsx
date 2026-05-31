@@ -8,35 +8,37 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { 
   Users, CheckSquare, MessageSquare, Send, Plus, 
-  Trash2, Sparkles, Smile, ShieldCheck, CheckCircle2
+  Trash2, Sparkles, Smile, ShieldCheck, CheckCircle2, AlertCircle
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useCoworkingStore } from '@/store/coworkingStore';
 
 // Mock Employees Data
 const initialStaff = [
-  { id: 'st1', name: 'Aditi Sharma', role: 'Community Manager', shift: '09:00 - 18:00', status: 'Active', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100' },
-  { id: 'st2', name: 'Kabir Mehta', role: 'Facilities Technician', shift: '08:00 - 17:00', status: 'Active', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100' },
-  { id: 'st3', name: 'Sarah Jenkins', role: 'General Coordinator', shift: '10:00 - 19:00', status: 'On Break', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100' },
-  { id: 'st4', name: 'Michael Chang', role: 'IT Ops Specialist', shift: '09:00 - 18:00', status: 'Active', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100' },
+  { id: 'st1', branch_id: 'b1', name: 'Aditi Sharma', role: 'Community Manager', shift: '09:00 - 18:00', status: 'Active', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100' },
+  { id: 'st2', branch_id: 'b2', name: 'Kabir Mehta', role: 'Facilities Technician', shift: '08:00 - 17:00', status: 'Active', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100' },
+  { id: 'st3', branch_id: 'b1', name: 'Sarah Jenkins', role: 'General Coordinator', shift: '10:00 - 19:00', status: 'On Break', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100' },
+  { id: 'st4', branch_id: 'b3', name: 'Michael Chang', role: 'IT Ops Specialist', shift: '09:00 - 18:00', status: 'Active', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100' },
 ];
 
 // Mock Facility Maintenance Tasks
 const initialTasks = [
-  { id: 't1', text: 'Refill premium coffee beans in Floor 1 Espresso Kitchen', assignee: 'Aditi Sharma', priority: 'medium', done: true },
-  { id: 't2', text: 'Inspect and deep clean classroom whiteboard walls', assignee: 'Sarah Jenkins', priority: 'low', done: false },
-  { id: 't3', text: 'Verify smart locks Salto gateway status after router upgrade', assignee: 'Michael Chang', priority: 'high', done: false },
-  { id: 't4', text: 'Reset AC filters in corporate huddle room suites', assignee: 'Kabir Mehta', priority: 'medium', done: false },
+  { id: 't1', branch_id: 'b1', text: 'Refill premium coffee beans in Floor 1 Espresso Kitchen', assignee: 'Aditi Sharma', priority: 'medium', done: true },
+  { id: 't2', branch_id: 'b2', text: 'Inspect and deep clean classroom whiteboard walls', assignee: 'Sarah Jenkins', priority: 'low', done: false },
+  { id: 't3', branch_id: 'b3', text: 'Verify smart locks Salto gateway status after router upgrade', assignee: 'Michael Chang', priority: 'high', done: false },
+  { id: 't4', branch_id: 'b1', text: 'Reset AC filters in corporate huddle room suites', assignee: 'Kabir Mehta', priority: 'medium', done: false },
 ];
 
 // Mock Chat History
 const initialMessages = [
-  { id: 'm1', user: 'Aditi Sharma', role: 'Community Manager', text: 'Welcome Alice Smith at the front lobby. pre-registered for Diana Prince.', time: '12:28', channel: 'general' },
-  { id: 'm2', user: 'Kabir Mehta', role: 'Facilities Technician', text: 'Working on corporate AC filter resets. floor 2 suites completed.', time: '12:35', channel: 'facilities' },
-  { id: 'm3', user: 'Michael Chang', role: 'IT Ops Specialist', text: 'Stripe webhook simulation testing successfully passed. Auto invoice drafts active.', time: '12:38', channel: 'billing-ops' },
+  { id: 'm1', branch_id: 'b1', user: 'Aditi Sharma', role: 'Community Manager', text: 'Welcome Alice Smith at the front lobby. pre-registered for Diana Prince.', time: '12:28', channel: 'general' },
+  { id: 'm2', branch_id: 'b1', user: 'Kabir Mehta', role: 'Facilities Technician', text: 'Working on corporate AC filter resets. floor 2 suites completed.', time: '12:35', channel: 'facilities' },
+  { id: 'm3', branch_id: 'b2', user: 'Michael Chang', role: 'IT Ops Specialist', text: 'Stripe webhook simulation testing successfully passed. Auto invoice drafts active.', time: '12:38', channel: 'billing-ops' },
 ];
 
 export default function OperationsPage() {
+  const { currentRole, selectedBranchId } = useCoworkingStore();
   const [staff, setStaff] = useState(initialStaff);
   const [tasks, setTasks] = useState(initialTasks);
   const [messages, setMessages] = useState(initialMessages);
@@ -45,6 +47,31 @@ export default function OperationsPage() {
   const [activeTab, setActiveTab] = useState<'chat' | 'tasks' | 'team'>('chat');
   const [newTaskText, setNewTaskText] = useState('');
 
+  if (currentRole === 'finance_manager') {
+    return (
+      <div className="flex-grow flex flex-col h-full overflow-hidden bg-slate-50">
+        <Header title="Operations & Team Workspace" />
+        <main className="flex-grow flex flex-col items-center justify-center p-6 text-center select-none">
+          <div className="w-16 h-16 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 mb-4 animate-bounce">
+            <AlertCircle className="w-8 h-8" />
+          </div>
+          <h2 className="text-xl font-extrabold text-slate-900">Access Restricted</h2>
+          <p className="text-xs text-slate-500 max-w-sm mt-1">
+            Your active security role (Finance Manager) does not possess privileges to access internal coworking team chats or daily facilities operations.
+          </p>
+          <a href="/dashboard" className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-9 px-4.5 rounded-lg flex items-center gap-1.5 mt-5 shadow-md shadow-indigo-600/10 cursor-pointer">
+            Return to Operations Dashboard
+          </a>
+        </main>
+      </div>
+    );
+  }
+
+  // Filter listings by branch
+  const filteredStaff = staff.filter(s => s.branch_id === selectedBranchId);
+  const filteredTasks = tasks.filter(t => t.branch_id === selectedBranchId);
+  const branchMessages = messages.filter(m => m.branch_id === selectedBranchId);
+
   // Handle send operations message
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,6 +79,7 @@ export default function OperationsPage() {
 
     const newMsg = {
       id: 'm_' + Math.random(),
+      branch_id: selectedBranchId,
       user: 'Alex Mercer', // Admin persona
       role: 'Super Admin',
       text: chatInput,
@@ -80,8 +108,9 @@ export default function OperationsPage() {
 
     const newTask = {
       id: 't_' + Math.random(),
+      branch_id: selectedBranchId,
       text: newTaskText,
-      assignee: 'Aditi Sharma',
+      assignee: filteredStaff[0]?.name || 'Aditi Sharma',
       priority: 'medium',
       done: false
     };
@@ -160,9 +189,9 @@ export default function OperationsPage() {
                       }`}
                     >
                       <span>#{channel}</span>
-                      {messages.filter(m => m.channel === channel).length > 0 && (
+                      {branchMessages.filter(m => m.channel === channel).length > 0 && (
                         <Badge className="bg-indigo-100 text-indigo-705 border border-indigo-200 text-[9px] font-bold">
-                          {messages.filter(m => m.channel === channel).length}
+                          {branchMessages.filter(m => m.channel === channel).length}
                         </Badge>
                       )}
                     </button>
@@ -184,7 +213,7 @@ export default function OperationsPage() {
 
                 {/* Messages Feed */}
                 <CardContent className="p-4 space-y-3.5 flex-grow overflow-y-auto flex flex-col justify-end min-h-[300px]">
-                  {messages.filter(m => m.channel === activeChannel).map(msg => (
+                  {branchMessages.filter(m => m.channel === activeChannel).map(msg => (
                     <div key={msg.id} className="flex items-start gap-3 text-xs">
                       <div className="w-7.5 h-7.5 rounded-full bg-slate-100 flex items-center justify-center shrink-0 font-bold border border-slate-200 text-slate-700 capitalize">
                         {msg.user[0]}
@@ -201,6 +230,11 @@ export default function OperationsPage() {
                       </div>
                     </div>
                   ))}
+                  {branchMessages.filter(m => m.channel === activeChannel).length === 0 && (
+                    <div className="text-center py-6 text-xs text-slate-400 font-medium">
+                      No operational logs in #{activeChannel} for this branch.
+                    </div>
+                  )}
                 </CardContent>
 
                 {/* Input Area */}
@@ -259,7 +293,7 @@ export default function OperationsPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="pt-5 space-y-3.5">
-                  {tasks.map(task => (
+                  {filteredTasks.map(task => (
                     <div key={task.id} className="flex items-center justify-between gap-4 py-2 border-b border-slate-50 last:border-0 select-none">
                       <div className="flex items-center gap-3">
                         <button
@@ -292,6 +326,11 @@ export default function OperationsPage() {
                       </Badge>
                     </div>
                   ))}
+                  {filteredTasks.length === 0 && (
+                    <div className="text-center py-8 text-slate-400 text-xs font-medium">
+                      No operational facility tasks pending for this branch.
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </motion.div>
@@ -306,7 +345,7 @@ export default function OperationsPage() {
               transition={{ duration: 0.2 }}
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5"
             >
-              {staff.map(member => (
+              {filteredStaff.map(member => (
                 <Card key={member.id} className="bg-white border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
                   <CardHeader className="pb-3 bg-slate-50/50 border-b border-slate-100 p-4">
                     <div className="flex items-center gap-3">
@@ -349,6 +388,11 @@ export default function OperationsPage() {
                   </CardFooter>
                 </Card>
               ))}
+              {filteredStaff.length === 0 && (
+                <div className="text-center py-8 text-slate-400 text-xs font-medium lg:col-span-4">
+                  No employee profiles registered under this branch.
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

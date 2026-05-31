@@ -155,62 +155,24 @@ export default function LoginPage() {
             <div className="relative flex py-2 items-center">
               <div className="flex-grow border-t border-slate-100" />
               <span className="flex-shrink mx-4 text-slate-400 text-[9px] uppercase font-bold tracking-widest">
-                Fast Track Judging Profiles
+                Fast Track Demo Notice
               </span>
               <div className="flex-grow border-t border-slate-100" />
             </div>
 
-            {/* Judging Demo Profile Switchers with pristine Light Architectural matching theme */}
-            <div className="grid grid-cols-1 gap-2.5">
-              <button
-                type="button"
-                onClick={() => handleRoleDemoBypass('super_admin')}
-                disabled={isDemoLoading || isLoading}
-                className="w-full bg-indigo-50/30 hover:bg-indigo-50 border border-indigo-100 text-indigo-950 font-bold rounded-xl h-12 cursor-pointer transition-all flex items-center justify-start px-4 gap-3 text-left hover:scale-[1.01] active:scale-[0.99]"
-              >
-                <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-indigo-600/15">
-                  <Shield className="w-4 h-4" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xs font-extrabold text-indigo-950">Enter as Super Admin</span>
-                  <span className="text-[9px] font-medium text-indigo-500/80">Manage all organizations, switch tenants & command metrics</span>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleRoleDemoBypass('branch_manager')}
-                disabled={isDemoLoading || isLoading}
-                className="w-full bg-emerald-50/30 hover:bg-emerald-50 border border-emerald-100 text-emerald-950 font-bold rounded-xl h-12 cursor-pointer transition-all flex items-center justify-start px-4 gap-3 text-left hover:scale-[1.01] active:scale-[0.99]"
-              >
-                <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-emerald-600/15">
-                  <User className="w-4 h-4" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xs font-extrabold text-emerald-950">Enter as Branch Manager</span>
-                  <span className="text-[9px] font-medium text-emerald-655/80">Interact with floor maps, register visitors & AC tickets</span>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleRoleDemoBypass('finance_manager')}
-                disabled={isDemoLoading || isLoading}
-                className="w-full bg-amber-50/30 hover:bg-amber-50 border border-amber-100 text-amber-950 font-bold rounded-xl h-12 cursor-pointer transition-all flex items-center justify-start px-4 gap-3 text-left hover:scale-[1.01] active:scale-[0.99]"
-              >
-                <div className="w-8 h-8 rounded-lg bg-amber-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-amber-600/15">
-                  <Landmark className="w-4 h-4" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xs font-extrabold text-amber-950">Enter as Finance Manager</span>
-                  <span className="text-[9px] font-medium text-amber-700/80">Review automated billing, MRR analytics & settled collections</span>
-                </div>
-              </button>
+            <div className="text-center p-3.5 bg-slate-50 border border-slate-150 rounded-xl space-y-1.5">
+              <p className="text-[10px] font-bold text-slate-705">Looking for role-based demo bypasses?</p>
+              <p className="text-[9px] text-slate-450 font-medium">
+                The fast-track judging experience console has been moved to the landing page. Select a profile there to skip login.
+              </p>
+              <a href="/" className="inline-block text-[10px] font-extrabold text-indigo-650 hover:text-indigo-750 underline cursor-pointer">
+                Go to Landing Page
+              </a>
             </div>
           </CardContent>
           <CardFooter className="py-3 bg-slate-50 border-t border-slate-100 justify-center">
             <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider">
-              PRISTINE LIGHT ARCHITECTURAL CAD MVP
+              PRISTINE LIGHT ARCHITECTURAL CAD SYSTEM
             </span>
           </CardFooter>
         </Card>

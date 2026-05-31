@@ -34,7 +34,8 @@ export default function Header({ title }: HeaderProps) {
     currentRole,
     tenants,
     switchTenant,
-    switchRole
+    switchRole,
+    setMobileSidebarOpen
   } = useCoworkingStore();
 
   const selectedBranch = branches.find(b => b.id === selectedBranchId);
@@ -45,7 +46,12 @@ export default function Header({ title }: HeaderProps) {
     <header className="h-16 border-b border-slate-200 bg-white/80 backdrop-blur-md sticky top-0 z-10 px-6 flex items-center justify-between">
       {/* Mobile Drawer Trigger Placeholder / Page Title */}
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" className="md:hidden text-slate-500 hover:bg-slate-100">
+        <Button 
+          onClick={() => setMobileSidebarOpen(true)}
+          variant="ghost" 
+          size="icon" 
+          className="md:hidden text-slate-500 hover:bg-slate-100 cursor-pointer"
+        >
           <Menu className="w-5 h-5" />
         </Button>
         <h1 className="text-xl font-bold tracking-tight text-slate-900">
@@ -101,88 +107,84 @@ export default function Header({ title }: HeaderProps) {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {/* Role Switcher Dropdown */}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 flex items-center gap-2 cursor-pointer h-9 px-3"
-              >
-                <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
-                <span className="max-w-[120px] md:max-w-none truncate font-medium">
-                  {currentRole === 'super_admin' ? 'Super Admin' : currentRole === 'branch_manager' ? 'Branch Manager' : 'Finance Manager'}
-                </span>
-              </Button>
-            }
-          />
-          <DropdownMenuContent align="end" className="bg-white border-slate-200 text-slate-800 w-56 shadow-lg">
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="text-slate-400 font-normal text-xs px-2.5 py-1.5">
-                Assigned Role Switcher
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator className="bg-slate-100" />
-              {(['super_admin', 'branch_manager', 'finance_manager'] as UserRole[]).map((role) => (
-                <DropdownMenuItem 
-                  key={role} 
-                  onClick={() => switchRole(role)}
-                  className={cn(
-                    "cursor-pointer flex items-center justify-between py-2 px-2.5 rounded-md text-sm hover:bg-slate-50",
-                    role === currentRole && "bg-slate-50 font-semibold"
-                  )}
-                >
-                  <span>
-                    {role === 'super_admin' ? 'Super Admin' : role === 'branch_manager' ? 'Branch Manager' : 'Finance Manager'}
-                  </span>
-                  {role === currentRole && <Check className="w-4 h-4 text-rose-600" />}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {/* Static Security Role Badge (Non-switchable in Navigation Bar) */}
+        <Badge variant="outline" className={cn(
+          "text-[10px] font-extrabold tracking-wider uppercase h-9 px-3 flex items-center gap-1.5 border select-none",
+          currentRole === 'super_admin' && "bg-rose-50 text-rose-705 border-rose-200/80 shadow-sm shadow-rose-100",
+          currentRole === 'branch_manager' && "bg-emerald-50 text-emerald-705 border-emerald-200/80 shadow-sm shadow-emerald-100",
+          currentRole === 'finance_manager' && "bg-amber-50 text-amber-705 border-amber-200/80 shadow-sm shadow-amber-100",
+          currentRole === 'customer' && "bg-indigo-50 text-indigo-705 border-indigo-200/80 shadow-sm shadow-indigo-100"
+        )}>
+          <ShieldAlert className={cn(
+            "w-3.5 h-3.5",
+            currentRole === 'super_admin' && "text-rose-600",
+            currentRole === 'branch_manager' && "text-emerald-605",
+            currentRole === 'finance_manager' && "text-amber-600",
+            currentRole === 'customer' && "text-indigo-600"
+          )} />
+          {currentRole === 'super_admin' 
+            ? 'Super Admin' 
+            : currentRole === 'branch_manager' 
+              ? 'Floor Manager' 
+              : currentRole === 'finance_manager' 
+                ? 'Finance Manager' 
+                : 'Workspace Customer'}
+        </Badge>
 
-        {/* Branch Selector Dropdown */}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 flex items-center gap-2 cursor-pointer h-9 px-3"
-              >
-                <Globe className="w-4 h-4 text-indigo-600 shrink-0" />
-                <span className="max-w-[120px] md:max-w-none truncate font-medium">
-                  {selectedBranch ? selectedBranch.name : 'Select Branch'}
-                </span>
-              </Button>
-            }
-          />
-          <DropdownMenuContent align="end" className="bg-white border-slate-200 text-slate-800 w-56 shadow-lg">
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="text-slate-400 font-normal text-xs px-2.5 py-1.5">
-                Switch Center
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator className="bg-slate-100" />
-              {branches.filter(b => selectedTenant ? selectedTenant.branches.includes(b.id) : true).map((branch) => (
-                <DropdownMenuItem 
-                  key={branch.id} 
-                  onClick={() => setSelectedBranchId(branch.id)}
-                  className={cn(
-                    "cursor-pointer flex items-center justify-between py-2 px-2.5 rounded-md text-sm hover:bg-slate-50",
-                    branch.id === selectedBranchId && "bg-indigo-50 text-indigo-700 font-semibold"
-                  )}
+        {/* Branch Selector Dropdown (Locked for Floor Manager) */}
+        {currentRole === 'super_admin' || currentRole === 'finance_manager' || currentRole === 'customer' ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 flex items-center gap-2 cursor-pointer h-9 px-3"
                 >
-                  <div className="flex flex-col">
-                    <span className="font-semibold text-slate-800">{branch.name}</span>
-                    <span className="text-[10px] text-slate-450 truncate max-w-[170px]">{branch.address}</span>
-                  </div>
-                  {branch.id === selectedBranchId && <Check className="w-4 h-4 text-indigo-600" />}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+                  <Globe className="w-4 h-4 text-indigo-600 shrink-0" />
+                  <span className="max-w-[120px] md:max-w-none truncate font-medium">
+                    {selectedBranch ? selectedBranch.name : 'Select Branch'}
+                  </span>
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="end" className="bg-white border-slate-200 text-slate-800 w-56 shadow-lg">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="text-slate-400 font-normal text-xs px-2.5 py-1.5">
+                  Switch Operations Branch
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-slate-100" />
+                {branches.map((branch) => (
+                  <DropdownMenuItem 
+                    key={branch.id} 
+                    onClick={() => setSelectedBranchId(branch.id)}
+                    className={cn(
+                      "cursor-pointer flex items-center justify-between py-2 px-2.5 rounded-md text-sm hover:bg-slate-50",
+                      branch.id === selectedBranchId && "bg-indigo-50 text-indigo-700 font-semibold"
+                    )}
+                  >
+                    <span className={cn(
+                      branch.id === selectedBranchId && "font-bold"
+                    )}>{branch.name}</span>
+                    {branch.id === selectedBranchId && <Check className="w-4 h-4 text-indigo-600" />}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="bg-slate-50/50 border-slate-200 text-slate-450 cursor-not-allowed flex items-center gap-2 h-9 px-3"
+            disabled
+          >
+            <Globe className="w-4 h-4 text-slate-400 shrink-0" />
+            <span className="max-w-[150px] md:max-w-none truncate font-bold text-slate-550">
+              {selectedBranch ? selectedBranch.name : 'Austin Downtown'} (Assigned Hub)
+            </span>
+          </Button>
+        )}
 
         {/* Notifications Icon with Dynamic List Dropdown */}
         <DropdownMenu>

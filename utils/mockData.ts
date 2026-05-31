@@ -2331,6 +2331,7 @@ export const mockRoomBookings: RoomBooking[] = [
 export const mockVisitors: Visitor[] = [
   {
     "id": "v1",
+    "branch_id": "b1",
     "name": "Alice Smith",
     "email": "alice@wanderlust.com",
     "company": "Wanderlust Media",
@@ -2343,6 +2344,7 @@ export const mockVisitors: Visitor[] = [
   },
   {
     "id": "v2",
+    "branch_id": "b2",
     "name": "Bob Johnson",
     "email": "bob@builders.co",
     "company": "Build Fast LLC",
@@ -2354,6 +2356,7 @@ export const mockVisitors: Visitor[] = [
   },
   {
     "id": "v3",
+    "branch_id": "b1",
     "name": "Charlie Green",
     "email": "charlie@vert.design",
     "company": "Vert Studio",

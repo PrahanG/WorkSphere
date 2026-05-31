@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useCoworkingStore } from '@/store/coworkingStore';
 
 // Mock Connected Integrations
 const initialIntegrations = [
@@ -23,6 +24,7 @@ const initialIntegrations = [
 ];
 
 export default function IntegrationsPage() {
+  const { currentRole } = useCoworkingStore();
   const [integrations, setIntegrations] = useState(initialIntegrations);
   const [activeTab, setActiveTab] = useState<'integrations' | 'cms'>('integrations');
 
@@ -49,6 +51,26 @@ export default function IntegrationsPage() {
     e.preventDefault();
     toast.success('Website CMS content updated! Pricing plans synced to Stripe engine.');
   };
+
+  if (currentRole === 'branch_manager' || currentRole === 'finance_manager') {
+    return (
+      <div className="flex-grow flex flex-col h-full overflow-hidden bg-slate-50">
+        <Header title="CMS & Integrations" />
+        <main className="flex-grow flex flex-col items-center justify-center p-6 text-center select-none">
+          <div className="w-16 h-16 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 mb-4 animate-bounce">
+            <AlertTriangle className="w-8 h-8" />
+          </div>
+          <h2 className="text-xl font-extrabold text-slate-900">Access Restricted</h2>
+          <p className="text-xs text-slate-500 max-w-sm mt-1">
+            Your active security role does not possess privileges to modify global CRM integrations or Website CMS configurations.
+          </p>
+          <a href="/dashboard" className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-9 px-4.5 rounded-lg flex items-center gap-1.5 mt-5 shadow-md shadow-indigo-600/10 cursor-pointer">
+            Return to Operations Dashboard
+          </a>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="flex-grow flex flex-col h-full overflow-hidden bg-slate-50">
